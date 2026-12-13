@@ -50,7 +50,7 @@ DTSTAMP:20261213T230347Z
 DTSTART;TZID=America/Toronto:20270104T190000
 DTEND;TZID=America/Toronto:20270104T200000
 RRULE:FREQ=MONTHLY;BYDAY=1MO
-SUMMARY:Denominational Leaders
+SUMMARY:Denominational Leaders Training
 X-AUDIENCE:everyone
 LOCATION:In-person
 DESCRIPTION:Denominational leaders meeting. In-person.
@@ -72,7 +72,7 @@ DTSTART;TZID=America/Toronto:20270116T100000
 DTEND;TZID=America/Toronto:20270116T110000
 RRULE:FREQ=MONTHLY;BYDAY=3SA
 SUMMARY:Emerging Pastors
-X-AUDIENCE:emerging-pastors
+X-AUDIENCE:emerging-leaders
 DESCRIPTION:Prayer and fellowship for emerging pastors.
 END:VEVENT
 BEGIN:VEVENT
@@ -81,7 +81,7 @@ DTSTAMP:20261213T230347Z
 DTSTART;TZID=America/Toronto:20270129T190000
 DTEND;TZID=America/Toronto:20270129T200000
 RRULE:FREQ=MONTHLY;BYDAY=-1FR
-SUMMARY:Monthly Leadership Prayer
+SUMMARY:Leaders' Prayer Summit
 X-AUDIENCE:leaders
 DESCRIPTION:Monthly leadership prayer.
 END:VEVENT

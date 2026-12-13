@@ -1,10 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ANFGC Ottawa Leadership Calendar</title><style>body{font:16px system-ui;background:#f1f5f9;color:#14273f;margin:0;min-height:100vh;display:grid;place-items:center}main{box-sizing:border-box;width:min(92%,480px);padding:36px;margin:24px 0;background:white;border-radius:20px;box-shadow:0 12px 40px #14273f16}h1{font-size:32px;line-height:1.15}h2{font-size:18px;margin:24px 0 8px}a.btn,button{display:block;box-sizing:border-box;width:100%;padding:14px;margin:12px 0;text-align:center;border:1px solid #14273f;border-radius:9px;background:#14273f;color:white;text-decoration:none;font:inherit;cursor:pointer}button{background:white;color:#14273f}a.btn[aria-disabled=true]{opacity:.4;pointer-events:none}small{color:#475569;overflow-wrap:anywhere}fieldset{border:0;padding:0;margin:0}label{display:flex;gap:10px;align-items:center;padding:8px 0;cursor:pointer}#roles input{width:18px;height:18px;accent-color:#14273f}#signup label{display:block;padding:0;margin:12px 0;font-size:14px;font-weight:600;color:#475569;cursor:default}#signup input{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:12px;font:inherit;color:#14273f;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc}#signup button{background:#14273f;color:white}#signup button:disabled{opacity:.4;cursor:default}.hp{position:absolute;left:-9999px}.err{color:#b42318}.hide{display:none}ul{padding-left:20px;margin:6px 0}li{margin:4px 0}.logo{margin:-36px -36px 24px;padding:24px 28px;background:#14273f;border-radius:20px 20px 0 0}.logo img{display:block;width:100%;height:auto}</style></head><body><main><div class="logo"><img src="/logo.png" alt="ANFGC – All Nations Full Gospel Church, Ottawa, Canada" width="868" height="323"></div><small>2027</small><h1>Leadership Calendar</h1><p>Choose your role(s) and subscribe once. You will only see the meetings meant for you, and receive future updates automatically. All times are Toronto Eastern Time (EST/EDT).</p>
 <fieldset id="roles"><h2>I am a…</h2>
-<label><input type="checkbox" value="pastors"> Pastor</label>
-<label><input type="checkbox" value="emerging-pastors"> Emerging Pastor</label>
+<label><input type="checkbox" value="pastors"> Pastor (Pastoral Team)</label>
 <label><input type="checkbox" value="ministry-heads"> Ministry Head, Director or Shadow (incl. in training)</label>
-<label><input type="checkbox" value="emerging-leaders"> MIT, LIT, Planter or Connect Leader</label>
+<label><input type="checkbox" value="emerging-leaders"> Emerging Leader or Emerging Pastor (MIT, LIT, Planter, Connect Leader)</label>
 <label><input type="checkbox" value="cell-leaders"> Cell Leader (incl. in training)</label>
 <label><input type="checkbox" value="workers"> Ministry Worker</label>
 <label><input type="checkbox" value="members"> Church Member</label>
@@ -22,15 +21,16 @@
 <div id="sub" class="hide"><p id="who"></p>
 <a class="btn" id="apple" href="#">Subscribe with Apple Calendar</a><a class="btn" id="google" href="#" target="_blank" rel="noopener">Subscribe with Google Calendar</a><a class="btn" href="https://outlook.live.com/calendar/" target="_blank" rel="noopener">Open Outlook Calendar</a><button id="copy">Copy my calendar URL</button><small>In Outlook, choose Add calendar → Subscribe from web and paste the URL below. Use subscription rather than importing a file.</small><p><small id="url"></small></p><p role="status" id="status"></p></div></main>
 <script>
-const LEADER=['pastors','emerging-pastors','ministry-heads','emerging-leaders','cell-leaders'];
+const LEADER=['pastors','ministry-heads','emerging-leaders','cell-leaders'];
+const ALIAS={'emerging-pastors':'emerging-leaders'},canon=r=>ALIAS[r]||r;
 const boxes=[...document.querySelectorAll('#roles input')];
-const pre=(new URLSearchParams(location.search).get('roles')||'').split(',');
+const pre=(new URLSearchParams(location.search).get('roles')||'').split(',').map(canon);
 boxes.forEach(b=>{b.checked=pre.includes(b.value);b.onchange=update});
 let events=[];
 fetch('/event.ics').then(r=>r.text()).then(t=>{
   events=t.split('BEGIN:VEVENT').slice(1).map(e=>({
     name:(e.match(/^SUMMARY:(.*)$/m)||[,''])[1].replace(/\\,/g,',').trim(),
-    aud:(e.match(/^X-AUDIENCE:(.*)$/m)||[,''])[1].trim().split(',')}));
+    aud:(e.match(/^X-AUDIENCE:(.*)$/m)||[,''])[1].trim().split(',').map(a=>canon(a.trim()))}));
   update();
 });
 function update(){

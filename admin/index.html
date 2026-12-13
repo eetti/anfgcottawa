@@ -191,7 +191,7 @@ const HOME='America/Toronto';
 const KEY='anfgc-admin-1';
 
 // Who each meeting is for. Keep in step with netlify/functions/calendar.mjs and index.html.
-const AUD=[['everyone','Everyone'],['leaders','All leaders'],['pastors','Pastors'],['emerging-pastors','Emerging pastors'],['ministry-heads','Ministry heads, directors & shadows'],['emerging-leaders','MIT, LIT, planters & connect leaders'],['cell-leaders','Cell leaders'],['workers','Ministry workers']];
+const AUD=[['everyone','Everyone'],['leaders','All leaders'],['pastors','Pastors'],['ministry-heads','Ministry heads, directors & shadows'],['emerging-leaders','Emerging leaders & pastors (MIT, LIT, planters, connect leaders)'],['cell-leaders','Cell leaders'],['workers','Ministry workers']];
 const audName=v=>(AUD.find(a=>a[0]===v)||[,v])[1];
 
 // The calendar header that stays the same in every download.
@@ -300,7 +300,7 @@ function parseICS(text){
       case 'URL':e.url=v;break;
       case 'STATUS':e.status=v;break;
       case 'TRANSP':e.transp=v;break;
-      case 'X-AUDIENCE':e.aud=v.split(',').map(s=>s.trim()).filter(Boolean);break;
+      case 'X-AUDIENCE':e.aud=[...new Set(v.split(',').map(s=>s.trim()).map(s=>s==='emerging-pastors'?'emerging-leaders':s).filter(Boolean))];break;
       case 'ORGANIZER':e.orgEmail=v.replace(/^mailto:/i,'');e.orgName=((params.match(/CN="?([^";]*)"?/)||[])[1]||'');break;
       case 'DTSTART':{const d=parseDT(params,v);e.allDay=!!d.allDay;e.sDate=d.date;if(d.time){e.sTime=d.time;e.tz=d.tz}break}
       case 'DTEND':{const d=parseDT(params,v);if(d.allDay)e.eDate=addDays(d.date,-1);else{e.eDate=d.date;e.eTime=d.time}break}

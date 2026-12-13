@@ -8,20 +8,24 @@
 
 export const ROLES = {
   pastors: { name: "Pastors", leader: true },
-  "emerging-pastors": { name: "Emerging Pastors", leader: true },
   "ministry-heads": { name: "Ministry Heads, Directors & Shadows", leader: true },
-  "emerging-leaders": { name: "MIT, LIT, Planters & Connect Leaders", leader: true },
+  "emerging-leaders": { name: "Emerging Leaders & Pastors", leader: true },
   "cell-leaders": { name: "Cell Leaders", leader: true },
   workers: { name: "Ministry Workers", leader: false },
   members: { name: "Church Members", leader: false },
 };
 
+// Old role names, kept so existing subscription URLs and events still work.
+// Emerging pastors are now part of the emerging leaders group.
+const ALIASES = { "emerging-pastors": "emerging-leaders" };
+const canon = (r) => ALIASES[r] || r;
+
 export default async (req) => {
   const url = new URL(req.url);
   const roles = (url.searchParams.get("roles") || "")
     .split(",")
-    .map((r) => r.trim())
-    .filter((r) => r in ROLES);
+    .map((r) => canon(r.trim()))
+    .filter((r, i, all) => r in ROLES && all.indexOf(r) === i);
 
   const audiences = new Set(["everyone", ...roles]);
   if (roles.some((r) => ROLES[r].leader)) audiences.add("leaders");
@@ -39,8 +43,8 @@ export default async (req) => {
       event.push(line);
       if (line === "END:VEVENT") {
         const tag = event.find((l) => l.startsWith("X-AUDIENCE:"));
-        const audience = tag ? tag.slice("X-AUDIENCE:".length).split(",") : [];
-        if (audience.some((a) => audiences.has(a.trim()))) out.push(...event);
+        const audience = tag ? tag.slice("X-AUDIENCE:".length).split(",").map((a) => canon(a.trim())) : [];
+        if (audience.some((a) => audiences.has(a))) out.push(...event);
         event = null;
       }
     } else if (line.startsWith("X-WR-CALNAME:")) {
