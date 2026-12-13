@@ -9,7 +9,7 @@
 export const ROLES = {
   pastors: { name: "Pastors", leader: true },
   "ministry-heads": { name: "Ministry Heads, Directors & Shadows", leader: true },
-  "emerging-leaders": { name: "Emerging Leaders & Pastors", leader: true },
+  "emerging-leaders": { name: "Emerging Leaders", leader: true },
   "cell-leaders": { name: "Cell Leaders", leader: true },
   workers: { name: "Ministry Workers", leader: false },
   members: { name: "Church Members", leader: false },
