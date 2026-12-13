@@ -55,7 +55,7 @@ function update(){
   history.replaceState(null,'','?roles='+roles.join(','));
 }
 // sign-up: each one is added as a row to the Google Sheet by its Apps Script web app
-const SIGNUP_URL='https://script.google.com/macros/s/AKfycbwgdhSfV96_atf6CRv-PMA1zDP6yRtGoPREBD6isYkazTqPuiPpmL1zT8zmcHIUYbs/exec';
+const SIGNUP_URL='https://script.google.com/macros/s/AKfycby8C8wlb2ucgkypsEACXAxFiCbyVFV4VlAy9kDwIUclpj6Ckvu3I2PXbZ8BKChl9mU/exec';
 const KEY='anfgc-signup';
 function showSub(d){document.getElementById('signup').classList.add('hide');document.getElementById('sub').classList.remove('hide');
   const who=document.getElementById('who');who.textContent='Signed up as '+d.name+' ('+d.ministry+'). ';
