@@ -11,8 +11,8 @@
 </fieldset>
 <h2>Your meetings</h2><ul id="meetings"><li><small>Select a role above.</small></li></ul>
 <h2>Sign up</h2>
-<form id="signup" name="signup" method="POST" data-netlify="true" netlify-honeypot="bot-field">
-<input type="hidden" name="form-name" value="signup"><input type="hidden" name="roles" id="rolesField">
+<form id="signup">
+<input type="hidden" name="roles" id="rolesField">
 <p class="hp"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
 <label>Full name<input name="name" id="name" required maxlength="120" autocomplete="name"></label>
 <label>Ministry<input name="ministry" id="ministry" required maxlength="120" placeholder="e.g. Choir, Ushering, Media, Cell leader"></label>
@@ -54,7 +54,8 @@ function update(){
   mine.forEach(e=>{const li=document.createElement('li');li.textContent=e.name;list.appendChild(li)});
   history.replaceState(null,'','?roles='+roles.join(','));
 }
-// sign-up: names and ministries are collected by Netlify Forms (Netlify dashboard → Forms)
+// sign-up: each one is added as a row to the Google Sheet by its Apps Script web app
+const SIGNUP_URL='https://script.google.com/macros/s/AKfycbwgdhSfV96_atf6CRv-PMA1zDP6yRtGoPREBD6isYkazTqPuiPpmL1zT8zmcHIUYbs/exec';
 const KEY='anfgc-signup';
 function showSub(d){document.getElementById('signup').classList.add('hide');document.getElementById('sub').classList.remove('hide');
   const who=document.getElementById('who');who.textContent='Signed up as '+d.name+' ('+d.ministry+'). ';
@@ -66,8 +67,8 @@ document.getElementById('signup').onsubmit=async ev=>{ev.preventDefault();
   if(!name||!ministry){err.textContent='Please enter your name and ministry.';return}
   if(!roles){err.textContent='Please choose at least one role above.';return}
   btn.disabled=true;btn.textContent='Signing up…';
-  try{const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(f)).toString()});
-    if(!r.ok)throw 0;
+  try{const r=await fetch(SIGNUP_URL,{method:'POST',body:new URLSearchParams(new FormData(f))});
+    const res=await r.json();if(!res.ok)throw 0;
     const d={name,ministry};try{localStorage.setItem(KEY,JSON.stringify(d))}catch{}showSub(d)}
   catch{err.textContent='Could not sign you up. Please check your connection and try again.'}
   finally{btn.textContent='Sign up & get my calendar';btn.disabled=!document.getElementById('rolesField').value}};
