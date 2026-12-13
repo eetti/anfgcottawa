@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Calendar Admin · ANFGC Ottawa</title>
+<style>
+:root{--navy:#14273f;--gold:#c9b45f;--ink:#14273f;--mute:#475569;--line:#d6dde6;--field:#f6f8fb;--bg:#fff;--red:#c2412d;--acc:#1d5b8f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f1f5f9;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--navy);color:#fff;padding:20px 20px 84px}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+header img{display:block;width:220px;height:auto}
+header h1{font-size:clamp(26px,4vw,36px);margin:10px 0 0;line-height:1.1}
+header p{margin:6px 0 0;color:#e7dcae;max-width:60ch;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:720px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff55;background:transparent;color:#fff;cursor:pointer;font-weight:500;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.chip.add{border-style:dashed}
+main{max-width:1240px;margin:-60px auto 0;padding:0 16px 48px;display:grid;gap:20px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:20px}
+form.card{box-shadow:0 10px 30px #14273f1a}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-weight:700;font-size:18px;margin-bottom:10px;padding:0}
+label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-bottom:12px}
+input,select,textarea{display:block;width:100%;margin-top:4px;min-height:44px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--field)}
+textarea{min-height:88px;resize:vertical}
+.row{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.tog{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px;cursor:pointer}
+.tog input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--navy)}
+.hide{display:none!important}
+.err{color:var(--red);font-size:14px;font-weight:600;margin:0 0 12px}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:9px;border:1px solid var(--line);background:var(--field);cursor:pointer;font-weight:600}
+.btn.p{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.warn{color:var(--red)}
+.btn:disabled{opacity:.45;cursor:default}
+.note{font-size:13px;color:var(--mute);margin:-4px 0 14px}
+.lab{display:block;font-size:14px;font-weight:500;color:var(--mute);margin:2px 0 6px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill{margin:0;cursor:pointer;position:relative}
+.pill input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.pill span{display:flex;align-items:center;justify-content:center;min-width:52px;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:21px;background:var(--field);color:var(--ink);font-weight:600;font-size:15px}
+.pill input:checked+span{background:var(--navy);border-color:var(--navy);color:#fff}
+.pill input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.hint{font-size:14px;color:var(--acc);margin:0}
+.side{display:grid;gap:16px;position:sticky;top:16px}
+@media(max-width:860px){.side{position:static}}
+.ticket{display:grid;grid-template-columns:84px minmax(0,1fr);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.day{background:var(--gold);color:var(--navy);text-align:center;padding:14px 6px}
+.day b{display:block;font-size:40px;line-height:1}
+.day span{font-size:14px;font-weight:600}
+.tk{padding:14px 16px}
+.tk h2{font-size:22px;margin:0;overflow-wrap:anywhere;line-height:1.15}
+.tk p{margin:6px 0 0;color:var(--mute);font-size:15px;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tags span{font-size:13px;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.tags span.aud{background:#f6efd2;border-color:#e4d59a}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.acts .btn{flex:1 1 140px}
+.big{min-height:52px;font-size:17px}
+#msg{font-size:14px;color:var(--acc);margin:0;min-height:1.4em}
+.steps{font-size:14px;color:var(--mute);margin:0;padding-left:20px}
+.code{background:#0d1b2c;color:#dbe6f3;border-radius:14px}
+.code h3{font-size:15px;margin:0;padding:12px 16px;border-bottom:1px solid #ffffff22;color:#e7dcae;display:flex;justify-content:space-between;font-weight:600}
+.code pre{margin:0;padding:14px 16px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:420px;overflow:auto;white-space:pre}
+.code .k{color:#e7dcae}
+</style>
+</head>
+<body>
+<header>
+  <div class="in">
+    <div>
+      <img src="/logo.png" alt="ANFGC – All Nations Full Gospel Church, Ottawa, Canada" width="868" height="323">
+      <h1>Calendar admin</h1>
+      <p>Edit the meetings, choose who each one is for, then download <b>event.ics</b> and upload it to the site.</p>
+    </div>
+    <div class="chips" id="chips" aria-label="Meetings in the calendar"></div>
+  </div>
+</header>
+
+<main>
+<form class="card" id="f" novalidate>
+  <p class="note" id="srcNote"></p>
+  <fieldset>
+    <legend>Meeting</legend>
+    <label>Title<input id="title" required maxlength="300" placeholder="What's happening?"></label>
+    <label>Location<input id="location" placeholder="Address, room or video link"></label>
+    <label>Description<textarea id="description" placeholder="Agenda, notes, dial-in…"></textarea></label>
+    <label>Link<input id="url" type="url" inputmode="url" placeholder="https://"></label>
+  </fieldset>
+  <fieldset>
+    <legend>Who is it for</legend>
+    <div class="pills" id="aud"></div>
+    <p class="note">“Everyone” reaches every subscriber. “All leaders” reaches every leadership role.</p>
+  </fieldset>
+  <fieldset>
+    <legend>When</legend>
+    <label class="tog"><input type="checkbox" id="allDay"> All-day event</label>
+    <div class="row">
+      <label>Start date<input type="date" id="sDate"></label>
+      <label class="t">Start time<input type="time" id="sTime"></label>
+      <label>End date<input type="date" id="eDate"></label>
+      <label class="t">End time<input type="time" id="eTime"></label>
+    </div>
+    <label class="t">Time zone<select id="tz"></select></label>
+  </fieldset>
+  <fieldset>
+    <legend>Reminder and repeat</legend>
+    <div class="row">
+      <label>Reminder<select id="alarm">
+        <option value="">None</option><option value="0">At start</option><option value="10">10 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option><option value="10080">1 week before</option>
+      </select></label>
+      <label>Repeats<select id="freq">
+        <option value="">Doesn't repeat</option><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option><option value="YEARLY">Yearly</option>
+      </select></label>
+    </div>
+    <div class="row rep">
+      <label>Every<input type="number" id="interval" min="1" max="99" inputmode="numeric"></label>
+      <label>Ends<select id="ends"><option value="never">Never</option><option value="count">After a number of times</option><option value="until">On a date</option></select></label>
+      <label class="c">Times<input type="number" id="count" min="1" max="999" inputmode="numeric"></label>
+      <label class="u">Last date<input type="date" id="until"></label>
+    </div>
+    <div class="wk">
+      <span class="lab">On these days</span>
+      <div class="pills" id="wDays"></div>
+    </div>
+    <div class="mo">
+      <label>On<select id="mMode"><option value="date">The same date each month</option><option value="pos">Particular weeks and days</option></select></label>
+      <div class="mpos">
+        <span class="lab">Which weeks</span>
+        <div class="pills" id="mWeeks"></div>
+        <span class="lab">Which days</span>
+        <div class="pills" id="mDays"></div>
+      </div>
+    </div>
+    <p class="hint" id="hint"></p>
+  </fieldset>
+  <fieldset>
+    <legend>Extras</legend>
+    <div class="row">
+      <label>Show as<select id="transp"><option value="OPAQUE">Busy</option><option value="TRANSPARENT">Free</option></select></label>
+      <label>Status<select id="status"><option value="CONFIRMED">Confirmed</option><option value="TENTATIVE">Tentative</option><option value="CANCELLED">Cancelled</option></select></label>
+    </div>
+    <div class="row">
+      <label>Organizer name<input id="orgName" autocomplete="name"></label>
+      <label>Organizer email<input id="orgEmail" type="email" inputmode="email" autocomplete="email"></label>
+    </div>
+  </fieldset>
+  <p class="err" id="err" role="alert"></p>
+  <div class="foot">
+    <button type="button" class="btn warn" id="del">Remove meeting</button>
+    <button type="button" class="btn" id="reset">Discard changes &amp; reload live calendar</button>
+  </div>
+</form>
+
+<aside class="side">
+  <div class="ticket" aria-live="polite">
+    <div class="day"><span id="pMon"></span><b id="pDay"></b><span id="pWk"></span></div>
+    <div class="tk"><h2 id="pTitle"></h2><p id="pWhen"></p><p id="pWhere"></p><div class="tags" id="pTags"></div></div>
+  </div>
+  <label>File name<input id="fname" value="event"></label>
+  <div class="acts">
+    <button type="button" class="btn p big" id="dl">Download .ics</button>
+    <button type="button" class="btn big" id="copy">Copy text</button>
+  </div>
+  <p id="msg" role="status"></p>
+  <ol class="steps">
+    <li>Download <b>event.ics</b> (keep the file name).</li>
+    <li>In the GitHub repo, choose Add file → Upload files and replace <b>event.ics</b>.</li>
+    <li>The site updates in about a minute; subscribers see changes at their calendar's next refresh.</li>
+  </ol>
+  <div class="code">
+    <h3><span id="cTitle">iCalendar text</span><span id="cSize"></span></h3>
+    <pre id="out"></pre>
+  </div>
+</aside>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const F=['title','location','description','url','allDay','sDate','sTime','eDate','eTime','tz','alarm','freq','mMode','interval','ends','count','until','transp','status','orgName','orgEmail'];
+const pad=n=>String(n).padStart(2,'0');
+const localISO=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const HOME='America/Toronto';
+const KEY='anfgc-admin-1';
+
+// Who each meeting is for. Keep in step with netlify/functions/calendar.mjs and index.html.
+const AUD=[['everyone','Everyone'],['leaders','All leaders'],['pastors','Pastors'],['emerging-pastors','Emerging pastors'],['ministry-heads','Ministry heads, directors & shadows'],['emerging-leaders','MIT, LIT, planters & connect leaders'],['cell-leaders','Cell leaders'],['workers','Ministry workers']];
+const audName=v=>(AUD.find(a=>a[0]===v)||[,v])[1];
+
+// The calendar header that stays the same in every download.
+const HEAD=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ANFGC Ottawa//Leadership Calendar//EN','CALSCALE:GREGORIAN',
+ 'X-WR-CALNAME:ANFGC Ottawa Leadership 2027','X-WR-TIMEZONE:America/Toronto','X-WR-CALDESC:ANFGC Ottawa Leadership Meetings',
+ 'REFRESH-INTERVAL;VALUE=DURATION:PT1H','X-PUBLISHED-TTL:PT1H',
+ 'BEGIN:VTIMEZONE','TZID:America/Toronto',
+ 'BEGIN:DAYLIGHT','TZOFFSETFROM:-0500','TZOFFSETTO:-0400','TZNAME:EDT','DTSTART:19700308T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU','END:DAYLIGHT',
+ 'BEGIN:STANDARD','TZOFFSETFROM:-0400','TZOFFSETTO:-0500','TZNAME:EST','DTSTART:19701101T020000','RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU','END:STANDARD',
+ 'END:VTIMEZONE'];
+
+// time zone list
+let zones=[];try{zones=Intl.supportedValuesOf('timeZone')}catch(e){}
+for(const z of ['UTC',HOME])if(!zones.includes(z))zones.unshift(z);
+$('tz').innerHTML=`<option value="${HOME}">${HOME.replace(/_/g,' ')} (recommended)</option><option value="FLOAT">Floating (same clock time everywhere)</option>`+zones.filter(z=>z!==HOME).map(z=>`<option value="${z}">${z.replace(/_/g,' ')}</option>`).join('');
+
+// pickers
+const DAYS=['SU','MO','TU','WE','TH','FR','SA'],DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const WEEKS=[['1','1st'],['2','2nd'],['3','3rd'],['4','4th'],['-1','Last']];
+const pills=(id,items)=>{$(id).innerHTML=items.map(([v,t])=>`<label class="pill"><input type="checkbox" value="${v}"><span>${t}</span></label>`).join('')};
+pills('wDays',DAYS.map((d,i)=>[d,DN[i]]));pills('mDays',DAYS.map((d,i)=>[d,DN[i]]));pills('mWeeks',WEEKS);pills('aud',AUD);
+const getP=id=>[...$(id).querySelectorAll('input:checked')].map(x=>x.value);
+const setP=(id,a)=>$(id).querySelectorAll('input').forEach(x=>x.checked=(a||[]).includes(x.value));
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const addDays=(s,n)=>{const x=pd(s);x.setDate(x.getDate()+n);return localISO(x)};
+
+// repeat rules
+function matches(s,e){const x=pd(s),wd=DAYS[x.getDay()];
+  if(e.freq==='WEEKLY'&&e.wDays.length)return e.wDays.includes(wd);
+  if(e.freq==='MONTHLY'&&e.mMode==='pos'){if(!e.mDays.includes(wd))return false;
+    const d=x.getDate(),dim=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();
+    return e.mWeeks.includes(String(Math.ceil(d/7)))||(d+7>dim&&e.mWeeks.includes('-1'))}
+  return true}
+function seed(e){const x=pd(e.sDate||localISO(new Date())),wd=DAYS[x.getDay()];
+  if(e.freq==='WEEKLY'&&!e.wDays.length)e.wDays=[wd];
+  if(e.freq==='MONTHLY'&&e.mMode==='pos'){if(!e.mDays.length)e.mDays=[wd];if(!e.mWeeks.length){const n=Math.ceil(x.getDate()/7);e.mWeeks=[n>4?'-1':String(n)]}}}
+// move the start to the first day the rule allows, keeping the length
+function align(e){if(!e.sDate||!e.freq)return '';
+  if(e.freq==='MONTHLY'&&e.mMode==='pos'&&(!e.mWeeks.length||!e.mDays.length))return '';
+  if(matches(e.sDate,e))return '';
+  for(let i=1;i<400;i++){const s=addDays(e.sDate,i);if(matches(s,e)){
+    const len=e.eDate?Math.round((pd(e.eDate)-pd(e.sDate))/864e5):0;e.sDate=s;e.eDate=addDays(s,len);
+    $('sDate').value=e.sDate;$('eDate').value=e.eDate;return 'Start moved to '+pd(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+', the first date that fits the repeat.'}}
+  return ''}
+function byday(e){
+  if(e.freq==='WEEKLY'&&e.wDays.length)return DAYS.filter(d=>e.wDays.includes(d)).join(',');
+  if(e.freq==='MONTHLY'&&e.mMode==='pos'){const o=[];for(const [w] of WEEKS)if(e.mWeeks.includes(w))for(const d of DAYS)if(e.mDays.includes(d))o.push(w+d);return o.join(',')}
+  return ''}
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const FQn={DAILY:'day',WEEKLY:'week',MONTHLY:'month',YEARLY:'year'};
+function repText(e){const iv=+e.interval||1;
+  let t='Every '+(iv>1?iv+' '+FQn[e.freq]+'s':FQn[e.freq]);
+  if(e.freq==='WEEKLY'&&e.wDays.length)t+=' on '+list(DAYS.filter(d=>e.wDays.includes(d)).map(d=>DN[DAYS.indexOf(d)]));
+  if(e.freq==='MONTHLY'&&e.mMode==='pos'&&e.mWeeks.length&&e.mDays.length)t+=' on the '+list(WEEKS.filter(w=>e.mWeeks.includes(w[0])).map(w=>w[1].toLowerCase()))+' '+list(DAYS.filter(d=>e.mDays.includes(d)).map(d=>DL[DAYS.indexOf(d)]));
+  return t+(e.ends==='count'?', '+e.count+' times':e.ends==='until'&&e.until?', until '+e.until:'')}
+
+const uid=()=>{let r='';try{r=crypto.randomUUID()}catch(e){r=Date.now().toString(36)+Math.random().toString(36).slice(2)}return r+'@anfgcottawa'};
+const blank=()=>{const t=new Date();t.setDate(t.getDate()+1);const d=localISO(t);
+  return {title:'',location:'',description:'',url:'',allDay:false,sDate:d,sTime:'19:00',eDate:d,eTime:'20:00',tz:HOME,alarm:'',freq:'',mMode:'date',mWeeks:[],mDays:[],wDays:[],interval:1,ends:'never',count:5,until:'',transp:'OPAQUE',status:'CONFIRMED',orgName:'',orgEmail:'',aud:[],uid:uid()}};
+
+// time maths
+function tzOff(ts,tz){const p={};new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(ts)).forEach(x=>p[x.type]=x.value);
+  return Date.UTC(+p.year,p.month-1,+p.day,+p.hour%24,+p.minute,+p.second)-ts}
+function toUTC(d,t,tz){const [y,m,dd]=d.split('-').map(Number),[h,mi]=t.split(':').map(Number);const g=Date.UTC(y,m-1,dd,h,mi);
+  let u=g-tzOff(g,tz);u=g-tzOff(u,tz);return new Date(u)}
+function fromUTC(ts,tz){const x=new Date(ts+tzOff(ts,tz));return {date:`${x.getUTCFullYear()}-${pad(x.getUTCMonth()+1)}-${pad(x.getUTCDate())}`,time:`${pad(x.getUTCHours())}:${pad(x.getUTCMinutes())}`}}
+const fUTC=d=>`${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+const fDate=s=>s.replace(/-/g,'');
+const fFloat=(d,t)=>fDate(d)+'T'+t.replace(':','')+'00';
+const isoD=v=>`${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}`;
+const isoT=v=>`${v.slice(9,11)}:${v.slice(11,13)}`;
+
+// RFC 5545 text
+const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const unesc=s=>s.replace(/\\([\\;,nN])/g,(m,c)=>c==='n'||c==='N'?'\n':c);
+const enc=new TextEncoder();
+function fold(line){let out='',cur='',n=0;
+  for(const ch of line){const b=enc.encode(ch).length;if(n+b>75){out+=cur+'\r\n ';cur='';n=1}cur+=ch;n+=b}
+  return out+cur}
+
+// read the live event.ics into editable meetings
+function parseDT(params,v){
+  if(/VALUE=DATE(;|$)/.test(params)||/^\d{8}$/.test(v))return {allDay:true,date:isoD(v)};
+  const tz=(params.match(/TZID=([^;]+)/)||[])[1];
+  if(tz)return {date:isoD(v),time:isoT(v),tz};
+  if(v.endsWith('Z')){const ts=Date.UTC(+v.slice(0,4),+v.slice(4,6)-1,+v.slice(6,8),+v.slice(9,11),+v.slice(11,13));return {...fromUTC(ts,HOME),tz:HOME}}
+  return {date:isoD(v),time:isoT(v),tz:'FLOAT'}}
+function parseICS(text){
+  const lines=text.replace(/\r?\n[ \t]/g,'').split(/\r?\n/);const out=[];let e=null,alarm=false;
+  for(const line of lines){
+    if(line==='BEGIN:VEVENT'){e=blank();e.aud=[];e.alarm='';continue}
+    if(!e)continue;
+    if(line==='END:VEVENT'){out.push(e);e=null;continue}
+    if(line==='BEGIN:VALARM'){alarm=true;continue}
+    if(line==='END:VALARM'){alarm=false;continue}
+    const m=line.match(/^([A-Z0-9-]+)((?:;[^:]*)?):(.*)$/);if(!m)continue;
+    const [,name,params,v]=m;
+    if(alarm){if(name==='TRIGGER'){const t=v.match(/^(-)?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/);
+      if(t){const mins=(+t[2]||0)*10080+(+t[3]||0)*1440+(+t[4]||0)*60+(+t[5]||0);e.alarm=String(mins);
+        if(![...$('alarm').options].some(o=>o.value===e.alarm))$('alarm').add(new Option(mins+' minutes before',e.alarm))}}continue}
+    switch(name){
+      case 'UID':e.uid=v;break;
+      case 'SUMMARY':e.title=unesc(v);break;
+      case 'LOCATION':e.location=unesc(v);break;
+      case 'DESCRIPTION':e.description=unesc(v);break;
+      case 'URL':e.url=v;break;
+      case 'STATUS':e.status=v;break;
+      case 'TRANSP':e.transp=v;break;
+      case 'X-AUDIENCE':e.aud=v.split(',').map(s=>s.trim()).filter(Boolean);break;
+      case 'ORGANIZER':e.orgEmail=v.replace(/^mailto:/i,'');e.orgName=((params.match(/CN="?([^";]*)"?/)||[])[1]||'');break;
+      case 'DTSTART':{const d=parseDT(params,v);e.allDay=!!d.allDay;e.sDate=d.date;if(d.time){e.sTime=d.time;e.tz=d.tz}break}
+      case 'DTEND':{const d=parseDT(params,v);if(d.allDay)e.eDate=addDays(d.date,-1);else{e.eDate=d.date;e.eTime=d.time}break}
+      case 'RRULE':{const r=Object.fromEntries(v.split(';').map(p=>p.split('=')));
+        e.freq=r.FREQ||'';e.interval=+r.INTERVAL||1;
+        if(r.COUNT){e.ends='count';e.count=+r.COUNT}
+        else if(r.UNTIL){e.ends='until';e.until=isoD(r.UNTIL)}
+        if(r.BYDAY){const parts=r.BYDAY.split(',').map(p=>p.match(/^([+-]?\d)?([A-Z]{2})$/)).filter(Boolean);
+          if(e.freq==='WEEKLY')e.wDays=parts.map(p=>p[2]);
+          if(e.freq==='MONTHLY'){e.mMode='pos';e.mWeeks=[...new Set(parts.map(p=>String(+(p[1]||1))))];e.mDays=[...new Set(parts.map(p=>p[2]))]}}
+        break}
+    }
+  }
+  return out}
+
+function check(e){
+  if(!e.title.trim())return 'Add a title.';
+  if(!e.aud.length)return 'Pick who this meeting is for.';
+  if(!e.sDate)return 'Pick a start date.';
+  if(!e.eDate)return 'Pick an end date.';
+  if(!e.allDay&&(!e.sTime||!e.eTime))return 'Pick start and end times.';
+  const s=e.allDay?e.sDate:e.sDate+'T'+e.sTime,en=e.allDay?e.eDate:e.eDate+'T'+e.eTime;
+  if(e.allDay?en<s:en<=s)return 'The end must come after the start.';
+  if(e.url&&!/^https?:\/\//i.test(e.url))return 'The link should start with https://';
+  if(e.orgEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.orgEmail))return 'The organizer email looks incomplete.';
+  if(e.freq==='MONTHLY'&&e.mMode==='pos'&&(!e.mWeeks.length||!e.mDays.length))return 'Pick at least one week and one day for the monthly repeat.';
+  if(e.freq&&e.ends==='until'&&(!e.until||e.until<e.sDate))return 'The repeat end date must be on or after the start.';
+  return ''}
+
+function vevent(e,stamp){const L=['BEGIN:VEVENT','UID:'+e.uid,'DTSTAMP:'+stamp];
+  const fl=e.tz==='FLOAT',home=e.tz===HOME;
+  if(e.allDay)L.push('DTSTART;VALUE=DATE:'+fDate(e.sDate),'DTEND;VALUE=DATE:'+fDate(addDays(e.eDate,1)));
+  else if(home)L.push(`DTSTART;TZID=${HOME}:`+fFloat(e.sDate,e.sTime),`DTEND;TZID=${HOME}:`+fFloat(e.eDate,e.eTime));
+  else if(fl)L.push('DTSTART:'+fFloat(e.sDate,e.sTime),'DTEND:'+fFloat(e.eDate,e.eTime));
+  else L.push('DTSTART:'+fUTC(toUTC(e.sDate,e.sTime,e.tz)),'DTEND:'+fUTC(toUTC(e.eDate,e.eTime,e.tz)));
+  if(e.freq){let r='RRULE:FREQ='+e.freq;const iv=Math.max(1,parseInt(e.interval)||1);if(iv>1)r+=';INTERVAL='+iv;const bd=byday(e);if(bd)r+=';BYDAY='+bd;
+    if(e.ends==='count')r+=';COUNT='+Math.max(1,parseInt(e.count)||1);
+    if(e.ends==='until'&&e.until)r+=';UNTIL='+(e.allDay?fDate(e.until):fl?fDate(e.until)+'T235959':fUTC(toUTC(e.until,'23:59',e.tz)));
+    L.push(r)}
+  L.push('SUMMARY:'+esc(e.title.trim()));
+  L.push('X-AUDIENCE:'+AUD.map(a=>a[0]).filter(a=>e.aud.includes(a)).join(','));
+  if(e.location.trim())L.push('LOCATION:'+esc(e.location.trim()));
+  if(e.description.trim())L.push('DESCRIPTION:'+esc(e.description.trim()));
+  if(e.url.trim())L.push('URL:'+e.url.trim());
+  if(e.orgEmail.trim())L.push('ORGANIZER'+(e.orgName.trim()?';CN="'+e.orgName.trim().replace(/"/g,"'")+'"':'')+':mailto:'+e.orgEmail.trim());
+  if(e.status!=='CONFIRMED')L.push('STATUS:'+e.status);
+  if(e.transp!=='OPAQUE')L.push('TRANSP:'+e.transp);
+  if(e.alarm!==''){const m=+e.alarm;const tr=m===0?'PT0M':m%1440===0?'-P'+(m/1440)+'D':m%60===0?'-PT'+(m/60)+'H':'-PT'+m+'M';
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(e.title.trim()||'Reminder'),'TRIGGER:'+tr,'END:VALARM')}
+  L.push('END:VEVENT');return L}
+
+function build(){const stamp=fUTC(new Date());const L=[...HEAD];
+  for(const e of S.ev)if(!check(e))L.push(...vevent(e,stamp));
+  L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n'}
+
+// state: drafts are kept in this browser until downloaded or discarded
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+async function loadLive(){
+  try{const r=await fetch('/event.ics',{cache:'no-store'});if(!r.ok)throw 0;
+    const ev=parseICS(await r.text());S={ev:ev.length?ev:[blank()],cur:0,fname:'event',draft:false}}
+  catch(e){S={ev:[blank()],cur:0,fname:'event',draft:false};msg('Could not load the live calendar. Starting empty.',true)}
+  save();load()}
+
+function load(){const e=S.ev[S.cur];
+  for(const k of F){const el=$(k);if(el.type==='checkbox')el.checked=!!e[k];else el.value=e[k]??''}
+  if(!$('tz').value)$('tz').value=HOME;
+  e.mWeeks=e.mWeeks||[];e.mDays=e.mDays||[];e.wDays=e.wDays||[];e.aud=e.aud||[];if(!e.mMode){e.mMode='date';$('mMode').value='date'}
+  setP('wDays',e.wDays);setP('mWeeks',e.mWeeks);setP('mDays',e.mDays);setP('aud',e.aud);$('hint').textContent='';
+  $('fname').value=S.fname||'event';
+  note();vis();chips();render()}
+function note(){$('srcNote').textContent=S.draft?'You have unsaved changes in this browser. Download event.ics and upload it to publish them.':'Loaded from the live calendar.'}
+function read(){const e=S.ev[S.cur];for(const k of F){const el=$(k);e[k]=el.type==='checkbox'?el.checked:el.value}
+  e.wDays=getP('wDays');e.mWeeks=getP('mWeeks');e.mDays=getP('mDays');e.aud=getP('aud')}
+function vis(){const a=$('allDay').checked;document.querySelectorAll('.t').forEach(x=>x.classList.toggle('hide',a));
+  const f=$('freq').value,en=$('ends').value;document.querySelector('.rep').classList.toggle('hide',!f);
+  document.querySelector('.c').classList.toggle('hide',en!=='count');document.querySelector('.u').classList.toggle('hide',en!=='until');
+  document.querySelector('.wk').classList.toggle('hide',f!=='WEEKLY');document.querySelector('.mo').classList.toggle('hide',f!=='MONTHLY');
+  document.querySelector('.mpos').classList.toggle('hide',$('mMode').value!=='pos');
+  $('del').classList.toggle('hide',S.ev.length<2)}
+function chips(){const c=$('chips');c.textContent='';
+  S.ev.forEach((e,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',i===S.cur);b.textContent=(check(e)?'⚠ ':'')+(e.title||'Untitled meeting');b.onclick=()=>{S.cur=i;save();load()};c.appendChild(b)});
+  const a=document.createElement('button');a.type='button';a.className='chip add';a.textContent='+ Add meeting';a.onclick=()=>{S.ev.push(blank());S.cur=S.ev.length-1;S.draft=true;save();load();$('title').focus()};c.appendChild(a)}
+
+function when(e){
+  const sd=pd(e.sDate);const ds=x=>x.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  if(e.allDay){if(e.eDate===e.sDate)return ds(sd)+' · all day';return ds(sd)+' – '+ds(pd(e.eDate))+' · all day'}
+  const t=s=>{const [h,mi]=s.split(':').map(Number);return new Date(2000,0,1,h,mi).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+  const z=e.tz==='FLOAT'?'floating':e.tz.replace(/_/g,' ');
+  return (e.eDate===e.sDate?`${ds(sd)} · ${t(e.sTime)} – ${t(e.eTime)}`:`${ds(sd)} ${t(e.sTime)} – ${e.eDate} ${t(e.eTime)}`)+` · ${z}`}
+
+let cache='';
+function render(){const e=S.ev[S.cur];$('err').textContent=check(e);
+  if(e.sDate){const sd=pd(e.sDate);$('pMon').textContent=sd.toLocaleDateString(undefined,{month:'short'});$('pDay').textContent=sd.getDate();$('pWk').textContent=sd.toLocaleDateString(undefined,{weekday:'short'})}
+  $('pTitle').textContent=e.title.trim()||'Untitled meeting';
+  $('pWhen').textContent=e.sDate&&(e.allDay||e.sTime&&e.eTime)?when(e):'';
+  $('pWhere').textContent=e.location.trim();
+  const tags=[];if(e.freq)tags.push(repText(e));
+  if(e.alarm!=='')tags.push('Reminder: '+$('alarm').selectedOptions[0].text.toLowerCase());
+  if(e.status!=='CONFIRMED')tags.push(e.status[0]+e.status.slice(1).toLowerCase());
+  if(e.transp==='TRANSPARENT')tags.push('Shows as free');
+  $('pTags').textContent='';
+  e.aud.forEach(a=>{const s=document.createElement('span');s.className='aud';s.textContent='For: '+audName(a);$('pTags').appendChild(s)});
+  tags.forEach(t=>{const s=document.createElement('span');s.textContent=t;$('pTags').appendChild(s)});
+  cache=build();
+  const ok=S.ev.filter(x=>!check(x)).length;
+  $('cTitle').textContent=`iCalendar text · ${ok} of ${S.ev.length} meeting${S.ev.length>1?'s':''}`;
+  $('cSize').textContent=enc.encode(cache).length+' bytes';
+  $('out').innerHTML=cache.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/^([A-Z-]+)(?=[;:])/gm,'<span class="k">$1</span>');
+  $('dl').disabled=$('copy').disabled=!ok}
+
+function changed(){if(!S.draft){S.draft=true;note()}}
+$('f').addEventListener('input',ev=>{
+  const id=ev.target.id;
+  if(id==='sDate'&&$('eDate').value<$('sDate').value)$('eDate').value=$('sDate').value;
+  if(id==='sTime'&&$('sDate').value===$('eDate').value&&$('eTime').value<=$('sTime').value){const [h,m]=$('sTime').value.split(':').map(Number);if(h<23)$('eTime').value=pad(h+1)+':'+pad(m)}
+  read();changed();
+  const e=S.ev[S.cur];
+  if(id==='freq'||id==='mMode'){seed(e);setP('wDays',e.wDays);setP('mWeeks',e.mWeeks);setP('mDays',e.mDays)}
+  if(id==='freq'||id==='mMode'||id==='sDate'||ev.target.closest('#wDays,#mWeeks,#mDays'))$('hint').textContent=align(e);
+  vis();chips();render();save()});
+$('f').addEventListener('change',()=>{read();vis();chips();render();save()});
+$('fname').addEventListener('input',()=>{S.fname=$('fname').value;save()});
+$('del').onclick=()=>{if(S.ev.length<2)return;const t=S.ev[S.cur].title||'Untitled meeting';S.ev.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);S.draft=true;save();load();msg(`Removed “${t}”. Download to publish.`)};
+$('reset').onclick=()=>{if(S.draft&&!$('reset').dataset.sure){$('reset').dataset.sure=1;$('reset').textContent='Click again to discard your changes';setTimeout(()=>{delete $('reset').dataset.sure;$('reset').textContent='Discard changes & reload live calendar'},4000);return}
+  delete $('reset').dataset.sure;$('reset').textContent='Discard changes & reload live calendar';loadLive().then(()=>msg('Reloaded the live calendar.'))};
+
+let mt;function msg(t,bad){$('msg').textContent=t;$('msg').style.color=bad?'var(--red)':'';clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',6000)}
+const fileName=()=>(($('fname').value||'event').trim().replace(/\.ics$/i,'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'event')+'.ics';
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(cache);msg('Copied.')}catch(e){
+  const r=document.createRange();r.selectNodeContents($('out'));const s=getSelection();s.removeAllRanges();s.addRange(r);msg('Text selected — copy it from the preview.')}};
+$('dl').onclick=()=>{
+  const bad=S.ev.filter(check).length;
+  const u=URL.createObjectURL(new Blob([cache],{type:'text/calendar;charset=utf-8'}));
+  const a=document.createElement('a');a.href=u;a.download=fileName();document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),4000);
+  msg('Saved '+fileName()+(bad?` — ${bad} meeting${bad>1?'s were':' was'} left out because of a problem (marked ⚠).`:'. Upload it to publish.'),!!bad)};
+
+if(S&&Array.isArray(S.ev)&&S.ev.length){if(S.cur>=S.ev.length)S.cur=0;load()}else loadLive();
+}
+</script>
+</body>
+</html>
