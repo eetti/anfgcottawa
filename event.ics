@@ -71,9 +71,9 @@ DTSTAMP:20261213T230347Z
 DTSTART;TZID=America/Toronto:20270116T100000
 DTEND;TZID=America/Toronto:20270116T110000
 RRULE:FREQ=MONTHLY;BYDAY=3SA
-SUMMARY:Emerging Pastors
+SUMMARY:Emerging Leaders Prayer & Fellowship
 X-AUDIENCE:emerging-leaders
-DESCRIPTION:Prayer and fellowship for emerging pastors.
+DESCRIPTION:Prayer and fellowship for emerging leaders.
 END:VEVENT
 BEGIN:VEVENT
 UID:331308b5-9f73-4af1-b392-c36603096ef1@openai
