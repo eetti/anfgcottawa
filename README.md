@@ -11,7 +11,8 @@ ANFGC Ottawa leadership calendar. People pick their role(s) on the sign-up page 
 | `index.html` | Sign-up page. Reads roles and meetings from Supabase. |
 | `admin/` | Admin page. Admins sign in with email and password, edit, then **Publish changes**. |
 | `netlify/functions/calendar.mjs` | Serves `/calendar.ics?roles=…` (one person's feed) and `/event.ics` (every meeting). |
-| `lib/config.js` | Supabase URL and public key, and the Google Sheet link. |
+| `netlify/functions/config.mjs` | Serves `/config.js` to the pages: the Supabase settings from Netlify's environment variables, and the Google Sheet link. |
+| `lib/supabase.js` | Reads those settings in functions, and fetches table rows. |
 | `lib/ics.js` | Turns meeting rows into calendar text. |
 
 ## Setting up Supabase (once)
@@ -21,7 +22,7 @@ ANFGC Ottawa leadership calendar. People pick their role(s) on the sign-up page 
 3. Add each admin:
    - **Authentication → Users → Add user → Create new user**, with their email and a password (tick *Auto confirm user*).
    - In the SQL Editor: `insert into public.admins (email) values ('their@email.com');` (lower case).
-4. **Project Settings → API Keys** (or *API*): copy the **Project URL** and the **publishable / anon public** key into `lib/config.js`. Never use the `service_role` / secret key in this site.
+4. **Project Settings → API Keys** (or *API*): copy the **Project URL** and the **publishable** key into Netlify (**Site configuration → Environment variables**) as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, then redeploy. Never use the `service_role` / secret key in this site: `/config.js` shows these values to every visitor.
 
 To remove an admin, delete them under Authentication → Users and run `delete from public.admins where email = '…';`.
 
@@ -29,5 +30,4 @@ To remove an admin, delete them under Authentication → Users and run `delete f
 
 - A role's id (shown under it on the admin page, e.g. `pastors`) is part of people's calendar links. Renaming a role is fine; its id never changes.
 - Old `emerging-pastors` links still work and give the Emerging Leaders meetings.
-- Netlify can override the Supabase settings for the feed with the `SUPABASE_URL` and `SUPABASE_ANON_KEY` environment variables.
 - Subscribed calendars refresh on their own schedule (often every few hours), so changes can take a while to show up.

@@ -17,7 +17,9 @@
 <a class="btn" id="apple" href="#">Subscribe with Apple Calendar</a><a class="btn" id="google" href="#" target="_blank" rel="noopener">Subscribe with Google Calendar</a><a class="btn" href="https://outlook.live.com/calendar/" target="_blank" rel="noopener">Open Outlook Calendar</a><button id="copy">Copy my calendar URL</button><small>In Outlook, choose Add calendar → Subscribe from web and paste the URL below. Use subscription rather than importing a file.</small><p><small id="url"></small></p><p role="status" id="status"></p></div></main>
 <script type="module">
 // Roles and meetings come from Supabase (edited on /admin).
-import {SUPABASE_URL,SUPABASE_ANON_KEY,SIGNUP_SHEET_URL,rest} from '/lib/config.js';
+import {SUPABASE_URL,SUPABASE_ANON_KEY,SIGNUP_SHEET_URL} from '/config.js';
+import {rest as restWith} from '/lib/supabase.js';
+const rest=(table,query)=>restWith(SUPABASE_URL,SUPABASE_ANON_KEY,table,query);
 import {meetingsFor} from '/lib/ics.js';
 const ALIAS={'emerging-pastors':'emerging-leaders'},canon=r=>ALIAS[r]||r;
 let ROLES=[],MEETINGS=[],boxes=[];
