@@ -6,7 +6,7 @@
 //   everyone  – every subscriber gets it
 //   leaders   – any role marked as a leader gets it
 
-import { SUPABASE_URL, SUPABASE_ANON_KEY, rest } from "../../lib/config.js";
+import { supabaseEnv, rest } from "../../lib/supabase.js";
 import { buildCalendar, meetingsFor } from "../../lib/ics.js";
 
 // Old role names, kept so existing subscription links still work.
@@ -15,14 +15,13 @@ const canon = (r) => ALIASES[r] || r;
 
 export default async (req) => {
   const url = new URL(req.url);
-  const base = process.env.SUPABASE_URL || SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY;
+  const { url: base, key } = supabaseEnv();
 
   let roles, meetings;
   try {
     [roles, meetings] = await Promise.all([
-      rest("roles", "order=sort", base, key),
-      rest("meetings", "order=sort", base, key),
+      rest(base, key, "roles", "order=sort"),
+      rest(base, key, "meetings", "order=sort"),
     ]);
   } catch (e) {
     console.error(e);

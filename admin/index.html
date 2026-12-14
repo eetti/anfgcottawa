@@ -214,7 +214,7 @@ textarea{min-height:88px;resize:vertical}
 
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
-import {SUPABASE_URL,SUPABASE_ANON_KEY} from '/lib/config.js';
+import {SUPABASE_URL,SUPABASE_ANON_KEY} from '/config.js';
 import {HOME,buildCalendar,toUTC,fUTC} from '/lib/ics.js';
 const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
