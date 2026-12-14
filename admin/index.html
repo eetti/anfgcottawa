@@ -79,6 +79,10 @@ textarea{min-height:88px;resize:vertical}
 .role small{flex:1 1 100%;color:var(--mute);font-size:12px;margin-top:-4px}
 .addrole{display:flex;gap:10px;align-items:end;border-top:1px solid var(--line);padding-top:14px}
 .addrole label{flex:1;margin:0}
+#login{max-width:420px;margin:-60px auto 48px;box-shadow:0 10px 30px #14273f1a}
+#login h2{font-size:22px;margin:0 0 6px}
+.who{display:flex;gap:10px;align-items:center;color:#e7dcae;font-size:14px;margin-top:10px}
+.who button{min-height:32px;padding:0 12px;border-radius:16px;border:1px solid #ffffff55;background:transparent;color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -87,13 +91,23 @@ textarea{min-height:88px;resize:vertical}
     <div>
       <img src="/logo.png" alt="ANFGC – All Nations Full Gospel Church, Ottawa, Canada" width="868" height="323">
       <h1>Calendar admin</h1>
-      <p>Edit the meetings, choose who each one is for, then download <b>event.ics</b> and upload it to the site.</p>
+      <p>Edit the meetings and roles, choose who each meeting is for, then publish. Subscribers' calendars pick up changes at their next refresh.</p>
+      <div class="who hide" id="who"><span id="whoEmail"></span><button type="button" id="signOut">Sign out</button></div>
     </div>
     <div class="chips" id="chips" aria-label="Meetings in the calendar"></div>
   </div>
 </header>
 
-<main>
+<form class="card hide" id="login">
+  <h2>Sign in</h2>
+  <p class="note">Only calendar admins can make changes.</p>
+  <label>Email<input type="email" id="lEmail" required autocomplete="username" inputmode="email"></label>
+  <label>Password<input type="password" id="lPass" required autocomplete="current-password"></label>
+  <p class="err" id="lErr" role="alert"></p>
+  <button type="submit" class="btn p big" id="lGo" style="width:100%">Sign in</button>
+</form>
+
+<main class="hide" id="app">
 <div class="col">
 <form class="card" id="f" novalidate>
   <p class="note" id="srcNote"></p>
@@ -171,7 +185,7 @@ textarea{min-height:88px;resize:vertical}
 
 <section class="card" id="rolesCard" aria-labelledby="rolesH">
   <h2 id="rolesH">Roles</h2>
-  <p class="note">The groups people choose from when they subscribe. Each meeting can be for one or more of them. Changes are published with event.ics.</p>
+  <p class="note">The groups people choose from when they subscribe. Each meeting can be for one or more of them. Changes go live when you publish.</p>
   <div id="roleList"></div>
   <form class="addrole" id="addRole">
     <label>New role<input id="newRole" maxlength="120" placeholder="e.g. Youth Leader"></label>
@@ -185,17 +199,12 @@ textarea{min-height:88px;resize:vertical}
     <div class="day"><span id="pMon"></span><b id="pDay"></b><span id="pWk"></span></div>
     <div class="tk"><h2 id="pTitle"></h2><p id="pWhen"></p><p id="pWhere"></p><div class="tags" id="pTags"></div></div>
   </div>
-  <label>File name<input id="fname" value="event"></label>
   <div class="acts">
-    <button type="button" class="btn p big" id="dl">Download .ics</button>
-    <button type="button" class="btn big" id="copy">Copy text</button>
+    <button type="button" class="btn p big" id="pub">Publish changes</button>
+    <button type="button" class="btn big" id="dl">Download backup .ics</button>
   </div>
   <p id="msg" role="status"></p>
-  <ol class="steps">
-    <li>Download <b>event.ics</b> (keep the file name).</li>
-    <li>In the GitHub repo, choose Add file → Upload files and replace <b>event.ics</b>.</li>
-    <li>The site updates in about a minute; subscribers see changes at their calendar's next refresh.</li>
-  </ol>
+  <p class="steps" style="padding:0">Publishing saves every meeting and role to the live calendar straight away. Meetings marked ⚠ need fixing first.</p>
   <div class="code">
     <h3><span id="cTitle">iCalendar text</span><span id="cSize"></span></h3>
     <pre id="out"></pre>
@@ -203,39 +212,26 @@ textarea{min-height:88px;resize:vertical}
 </aside>
 </main>
 
-<script>
-{
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+import {SUPABASE_URL,SUPABASE_ANON_KEY} from '/lib/config.js';
+import {HOME,buildCalendar,toUTC,fUTC} from '/lib/ics.js';
+const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
 const F=['title','location','description','url','allDay','sDate','sTime','eDate','eTime','tz','alarm','freq','mMode','interval','ends','count','until','transp','status','orgName','orgEmail'];
 const pad=n=>String(n).padStart(2,'0');
 const localISO=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const HOME='America/Toronto';
-const KEY='anfgc-admin-1';
+const KEY='anfgc-admin-2';
+const hm=t=>String(t||'').slice(0,5);
+const enc=new TextEncoder();
 
-// Roles people subscribe as. Saved in event.ics as X-ANFGC-ROLE lines, which the
-// sign-up page (index.html) and netlify/functions/calendar.mjs read.
+// Roles people subscribe as (the Supabase roles table).
 // A role's id is in subscribers' calendar URLs, so it never changes once published.
-const DEFAULT_ROLES=[
- {id:'pastors',label:'Pastor (Pastoral Team)',leader:true,hidden:false},
- {id:'ministry-heads',label:'Ministry Head, Director or Shadow (incl. in training)',leader:true,hidden:false},
- {id:'emerging-leaders',label:'Emerging Leader (MIT, LIT, Planter, Connect Leader)',leader:true,hidden:false},
- {id:'cell-leaders',label:'Cell Leader (incl. in training)',leader:true,hidden:false},
- {id:'workers',label:'Ministry Worker',leader:false,hidden:false},
- {id:'members',label:'Church Member',leader:false,hidden:true}];
 const FIXED=[['everyone','Everyone'],['leaders','All leaders']];
 // Who each meeting can be for: the two fixed groups, then every role.
 const AUD=()=>[...FIXED,...S.roles.map(r=>[r.id,r.label])];
 const audName=v=>(AUD().find(a=>a[0]===v)||[,v])[1];
 const slug=t=>t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'role';
-
-// The calendar header that stays the same in every download.
-const HEAD=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ANFGC Ottawa//Leadership Calendar//EN','CALSCALE:GREGORIAN',
- 'X-WR-CALNAME:ANFGC Ottawa Leadership 2027','X-WR-TIMEZONE:America/Toronto','X-WR-CALDESC:ANFGC Ottawa Leadership Meetings',
- 'REFRESH-INTERVAL;VALUE=DURATION:PT1H','X-PUBLISHED-TTL:PT1H'];
-const TZ=['BEGIN:VTIMEZONE','TZID:America/Toronto',
- 'BEGIN:DAYLIGHT','TZOFFSETFROM:-0500','TZOFFSETTO:-0400','TZNAME:EDT','DTSTART:19700308T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU','END:DAYLIGHT',
- 'BEGIN:STANDARD','TZOFFSETFROM:-0400','TZOFFSETTO:-0500','TZNAME:EST','DTSTART:19701101T020000','RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU','END:STANDARD',
- 'END:VTIMEZONE'];
 
 // time zone list
 let zones=[];try{zones=Intl.supportedValuesOf('timeZone')}catch(e){}
@@ -286,75 +282,36 @@ const uid=()=>{let r='';try{r=crypto.randomUUID()}catch(e){r=Date.now().toString
 const blank=()=>{const t=new Date();t.setDate(t.getDate()+1);const d=localISO(t);
   return {title:'',location:'',description:'',url:'',allDay:false,sDate:d,sTime:'19:00',eDate:d,eTime:'20:00',tz:HOME,alarm:'',freq:'',mMode:'date',mWeeks:[],mDays:[],wDays:[],interval:1,ends:'never',count:5,until:'',transp:'OPAQUE',status:'CONFIRMED',orgName:'',orgEmail:'',aud:[],uid:uid()}};
 
-// time maths
-function tzOff(ts,tz){const p={};new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(ts)).forEach(x=>p[x.type]=x.value);
-  return Date.UTC(+p.year,p.month-1,+p.day,+p.hour%24,+p.minute,+p.second)-ts}
-function toUTC(d,t,tz){const [y,m,dd]=d.split('-').map(Number),[h,mi]=t.split(':').map(Number);const g=Date.UTC(y,m-1,dd,h,mi);
-  let u=g-tzOff(g,tz);u=g-tzOff(u,tz);return new Date(u)}
-function fromUTC(ts,tz){const x=new Date(ts+tzOff(ts,tz));return {date:`${x.getUTCFullYear()}-${pad(x.getUTCMonth()+1)}-${pad(x.getUTCDate())}`,time:`${pad(x.getUTCHours())}:${pad(x.getUTCMinutes())}`}}
-const fUTC=d=>`${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
 const fDate=s=>s.replace(/-/g,'');
-const fFloat=(d,t)=>fDate(d)+'T'+t.replace(':','')+'00';
 const isoD=v=>`${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}`;
-const isoT=v=>`${v.slice(9,11)}:${v.slice(11,13)}`;
 
-// RFC 5545 text
-const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
-const unesc=s=>s.replace(/\\([\\;,nN])/g,(m,c)=>c==='n'||c==='N'?'\n':c);
-const enc=new TextEncoder();
-function fold(line){let out='',cur='',n=0;
-  for(const ch of line){const b=enc.encode(ch).length;if(n+b>75){out+=cur+'\r\n ';cur='';n=1}cur+=ch;n+=b}
-  return out+cur}
-
-// read the live event.ics into editable meetings
-function parseDT(params,v){
-  if(/VALUE=DATE(;|$)/.test(params)||/^\d{8}$/.test(v))return {allDay:true,date:isoD(v)};
-  const tz=(params.match(/TZID=([^;]+)/)||[])[1];
-  if(tz)return {date:isoD(v),time:isoT(v),tz};
-  if(v.endsWith('Z')){const ts=Date.UTC(+v.slice(0,4),+v.slice(4,6)-1,+v.slice(6,8),+v.slice(9,11),+v.slice(11,13));return {...fromUTC(ts,HOME),tz:HOME}}
-  return {date:isoD(v),time:isoT(v),tz:'FLOAT'}}
-function parseRoles(text){const roles=[];
-  for(const line of text.replace(/\r?\n[ \t]/g,'').split(/\r?\n/)){
-    const m=line.match(/^X-ANFGC-ROLE((?:;[^:]*)?):(.*)$/);if(!m)continue;
-    const p=Object.fromEntries(m[1].split(';').filter(Boolean).map(kv=>[kv.split('=')[0].toUpperCase(),kv.slice(kv.indexOf('=')+1)]));
-    if(p.ID&&!roles.some(r=>r.id===p.ID))roles.push({id:p.ID,label:unesc(m[2]).trim(),leader:p.LEADER==='TRUE',hidden:p.HIDDEN==='TRUE'})}
-  return roles}
-function parseICS(text){
-  const lines=text.replace(/\r?\n[ \t]/g,'').split(/\r?\n/);const out=[];let e=null,alarm=false;
-  for(const line of lines){
-    if(line==='BEGIN:VEVENT'){e=blank();e.aud=[];e.alarm='';continue}
-    if(!e)continue;
-    if(line==='END:VEVENT'){out.push(e);e=null;continue}
-    if(line==='BEGIN:VALARM'){alarm=true;continue}
-    if(line==='END:VALARM'){alarm=false;continue}
-    const m=line.match(/^([A-Z0-9-]+)((?:;[^:]*)?):(.*)$/);if(!m)continue;
-    const [,name,params,v]=m;
-    if(alarm){if(name==='TRIGGER'){const t=v.match(/^(-)?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/);
-      if(t){const mins=(+t[2]||0)*10080+(+t[3]||0)*1440+(+t[4]||0)*60+(+t[5]||0);e.alarm=String(mins);
-        if(![...$('alarm').options].some(o=>o.value===e.alarm))$('alarm').add(new Option(mins+' minutes before',e.alarm))}}continue}
-    switch(name){
-      case 'UID':e.uid=v;break;
-      case 'SUMMARY':e.title=unesc(v);break;
-      case 'LOCATION':e.location=unesc(v);break;
-      case 'DESCRIPTION':e.description=unesc(v);break;
-      case 'URL':e.url=v;break;
-      case 'STATUS':e.status=v;break;
-      case 'TRANSP':e.transp=v;break;
-      case 'X-AUDIENCE':e.aud=[...new Set(v.split(',').map(s=>s.trim()).map(s=>s==='emerging-pastors'?'emerging-leaders':s).filter(Boolean))];break;
-      case 'ORGANIZER':e.orgEmail=v.replace(/^mailto:/i,'');e.orgName=((params.match(/CN="?([^";]*)"?/)||[])[1]||'');break;
-      case 'DTSTART':{const d=parseDT(params,v);e.allDay=!!d.allDay;e.sDate=d.date;if(d.time){e.sTime=d.time;e.tz=d.tz}break}
-      case 'DTEND':{const d=parseDT(params,v);if(d.allDay)e.eDate=addDays(d.date,-1);else{e.eDate=d.date;e.eTime=d.time}break}
-      case 'RRULE':{const r=Object.fromEntries(v.split(';').map(p=>p.split('=')));
-        e.freq=r.FREQ||'';e.interval=+r.INTERVAL||1;
-        if(r.COUNT){e.ends='count';e.count=+r.COUNT}
-        else if(r.UNTIL){e.ends='until';e.until=isoD(r.UNTIL)}
-        if(r.BYDAY){const parts=r.BYDAY.split(',').map(p=>p.match(/^([+-]?\d)?([A-Z]{2})$/)).filter(Boolean);
-          if(e.freq==='WEEKLY')e.wDays=parts.map(p=>p[2]);
-          if(e.freq==='MONTHLY'){e.mMode='pos';e.mWeeks=[...new Set(parts.map(p=>String(+(p[1]||1))))];e.mDays=[...new Set(parts.map(p=>p[2]))]}}
-        break}
-    }
-  }
-  return out}
+// database rows <-> the editor's meeting objects
+function parseRule(e,v){const r=Object.fromEntries(v.split(';').map(p=>p.split('=')));
+  e.freq=r.FREQ||'';e.interval=+r.INTERVAL||1;
+  if(r.COUNT){e.ends='count';e.count=+r.COUNT}
+  else if(r.UNTIL){e.ends='until';e.until=isoD(r.UNTIL)}
+  if(r.BYDAY){const parts=r.BYDAY.split(',').map(p=>p.match(/^([+-]?\d)?([A-Z]{2})$/)).filter(Boolean);
+    if(e.freq==='WEEKLY')e.wDays=parts.map(p=>p[2]);
+    if(e.freq==='MONTHLY'){e.mMode='pos';e.mWeeks=[...new Set(parts.map(p=>String(+(p[1]||1))))];e.mDays=[...new Set(parts.map(p=>p[2]))]}}}
+function ruleOf(e){if(!e.freq)return '';
+  let r='FREQ='+e.freq;const iv=Math.max(1,parseInt(e.interval)||1);if(iv>1)r+=';INTERVAL='+iv;const bd=byday(e);if(bd)r+=';BYDAY='+bd;
+  if(e.ends==='count')r+=';COUNT='+Math.max(1,parseInt(e.count)||1);
+  if(e.ends==='until'&&e.until)r+=';UNTIL='+(e.allDay?fDate(e.until):e.tz==='FLOAT'?fDate(e.until)+'T235959':fUTC(toUTC(e.until,'23:59',e.tz)));
+  return r}
+function fromRow(m){const e=blank();
+  Object.assign(e,{uid:m.uid,title:m.title,location:m.location||'',description:m.description||'',url:m.url||'',allDay:!!m.all_day,
+    sDate:m.start_date,eDate:m.end_date,tz:m.tz||HOME,alarm:m.alarm_minutes==null?'':String(m.alarm_minutes),
+    status:m.status||'CONFIRMED',transp:m.transp||'OPAQUE',orgName:m.organizer_name||'',orgEmail:m.organizer_email||'',aud:[...(m.audience||[])]});
+  if(!m.all_day){e.sTime=hm(m.start_time);e.eTime=hm(m.end_time)}
+  if(e.alarm!==''&&![...$('alarm').options].some(o=>o.value===e.alarm))$('alarm').add(new Option(e.alarm+' minutes before',e.alarm));
+  if(m.rrule)parseRule(e,m.rrule);
+  return e}
+const toRow=(e,i)=>({uid:e.uid,title:e.title.trim(),location:e.location.trim(),description:e.description.trim(),url:e.url.trim(),
+  all_day:e.allDay,start_date:e.sDate,start_time:e.allDay?null:e.sTime,end_date:e.eDate,end_time:e.allDay?null:e.eTime,tz:e.tz,
+  rrule:ruleOf(e),alarm_minutes:e.alarm===''?null:+e.alarm,status:e.status,transp:e.transp,
+  organizer_name:e.orgName.trim(),organizer_email:e.orgEmail.trim(),audience:AUD().map(a=>a[0]).filter(a=>e.aud.includes(a)),sort:i});
+const roleFromRow=r=>({id:r.id,label:r.label,leader:!!r.leader,hidden:!r.show_on_form});
+const roleToRow=(r,i)=>({id:r.id,label:r.label.trim()||r.id,leader:r.leader,show_on_form:!r.hidden,sort:i});
 
 function check(e){
   if(!e.title.trim())return 'Add a title.';
@@ -370,41 +327,21 @@ function check(e){
   if(e.freq&&e.ends==='until'&&(!e.until||e.until<e.sDate))return 'The repeat end date must be on or after the start.';
   return ''}
 
-function vevent(e,stamp){const L=['BEGIN:VEVENT','UID:'+e.uid,'DTSTAMP:'+stamp];
-  const fl=e.tz==='FLOAT',home=e.tz===HOME;
-  if(e.allDay)L.push('DTSTART;VALUE=DATE:'+fDate(e.sDate),'DTEND;VALUE=DATE:'+fDate(addDays(e.eDate,1)));
-  else if(home)L.push(`DTSTART;TZID=${HOME}:`+fFloat(e.sDate,e.sTime),`DTEND;TZID=${HOME}:`+fFloat(e.eDate,e.eTime));
-  else if(fl)L.push('DTSTART:'+fFloat(e.sDate,e.sTime),'DTEND:'+fFloat(e.eDate,e.eTime));
-  else L.push('DTSTART:'+fUTC(toUTC(e.sDate,e.sTime,e.tz)),'DTEND:'+fUTC(toUTC(e.eDate,e.eTime,e.tz)));
-  if(e.freq){let r='RRULE:FREQ='+e.freq;const iv=Math.max(1,parseInt(e.interval)||1);if(iv>1)r+=';INTERVAL='+iv;const bd=byday(e);if(bd)r+=';BYDAY='+bd;
-    if(e.ends==='count')r+=';COUNT='+Math.max(1,parseInt(e.count)||1);
-    if(e.ends==='until'&&e.until)r+=';UNTIL='+(e.allDay?fDate(e.until):fl?fDate(e.until)+'T235959':fUTC(toUTC(e.until,'23:59',e.tz)));
-    L.push(r)}
-  L.push('SUMMARY:'+esc(e.title.trim()));
-  L.push('X-AUDIENCE:'+AUD().map(a=>a[0]).filter(a=>e.aud.includes(a)).join(','));
-  if(e.location.trim())L.push('LOCATION:'+esc(e.location.trim()));
-  if(e.description.trim())L.push('DESCRIPTION:'+esc(e.description.trim()));
-  if(e.url.trim())L.push('URL:'+e.url.trim());
-  if(e.orgEmail.trim())L.push('ORGANIZER'+(e.orgName.trim()?';CN="'+e.orgName.trim().replace(/"/g,"'")+'"':'')+':mailto:'+e.orgEmail.trim());
-  if(e.status!=='CONFIRMED')L.push('STATUS:'+e.status);
-  if(e.transp!=='OPAQUE')L.push('TRANSP:'+e.transp);
-  if(e.alarm!==''){const m=+e.alarm;const tr=m===0?'PT0M':m%1440===0?'-P'+(m/1440)+'D':m%60===0?'-PT'+(m/60)+'H':'-PT'+m+'M';
-    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(e.title.trim()||'Reminder'),'TRIGGER:'+tr,'END:VALARM')}
-  L.push('END:VEVENT');return L}
+// the live calendar as subscribers will get it (all meetings)
+const build=()=>buildCalendar(S.ev.filter(e=>!check(e)).map(toRow));
 
-const roleLine=r=>`X-ANFGC-ROLE;ID=${r.id}${r.leader?';LEADER=TRUE':''}${r.hidden?';HIDDEN=TRUE':''}:`+esc(r.label.trim()||r.id);
-function build(){const stamp=fUTC(new Date());const L=[...HEAD,...S.roles.map(roleLine),...TZ];
-  for(const e of S.ev)if(!check(e))L.push(...vevent(e,stamp));
-  L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n'}
-
-// state: drafts are kept in this browser until downloaded or discarded
+// state: edits are kept in this browser until published or discarded.
+// known: what was in the database when last loaded or published, so publishing
+// only deletes what this admin removed (not something another admin just added).
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 async function loadLive(){
-  try{const r=await fetch('/event.ics',{cache:'no-store'});if(!r.ok)throw 0;
-    const t=await r.text(),ev=parseICS(t),roles=parseRoles(t);S={ev:ev.length?ev:[blank()],roles:roles.length?roles:DEFAULT_ROLES.map(r=>({...r})),cur:0,fname:'event',draft:false}}
-  catch(e){S={ev:[blank()],roles:DEFAULT_ROLES.map(r=>({...r})),cur:0,fname:'event',draft:false};msg('Could not load the live calendar. Starting empty.',true)}
+  const [r,m]=await Promise.all([db.from('roles').select('*').order('sort'),db.from('meetings').select('*').order('sort')]);
+  const err=r.error||m.error;
+  if(err){msg('Could not load the live calendar: '+err.message,true);if(!S)S={ev:[blank()],roles:[],cur:0,draft:false,known:null};load();return}
+  S={ev:m.data.length?m.data.map(fromRow):[blank()],roles:r.data.map(roleFromRow),cur:0,draft:false,
+     known:{ev:m.data.map(x=>x.uid),roles:r.data.map(x=>x.id)}};
   save();load()}
 
 function load(){const e=S.ev[S.cur];
@@ -413,9 +350,8 @@ function load(){const e=S.ev[S.cur];
   if(!$('tz').value)$('tz').value=HOME;
   e.mWeeks=e.mWeeks||[];e.mDays=e.mDays||[];e.wDays=e.wDays||[];e.aud=e.aud||[];if(!e.mMode){e.mMode='date';$('mMode').value='date'}
   setP('wDays',e.wDays);setP('mWeeks',e.mWeeks);setP('mDays',e.mDays);setP('aud',e.aud);$('hint').textContent='';
-  $('fname').value=S.fname||'event';
   note();vis();chips();render()}
-function note(){$('srcNote').textContent=S.draft?'You have unsaved changes in this browser. Download event.ics and upload it to publish them.':'Loaded from the live calendar.'}
+function note(){$('srcNote').textContent=!S.known?'The live calendar did not load, so publishing is off. Use “Discard changes & reload” to try again.':S.draft?'You have unpublished changes (kept in this browser). Publish to make them live.':'Showing the live calendar.'}
 function read(){const e=S.ev[S.cur];for(const k of F){const el=$(k);e[k]=el.type==='checkbox'?el.checked:el.value}
   e.wDays=getP('wDays');e.mWeeks=getP('mWeeks');e.mDays=getP('mDays');e.aud=getP('aud')}
 function vis(){const a=$('allDay').checked;document.querySelectorAll('.t').forEach(x=>x.classList.toggle('hide',a));
@@ -424,9 +360,17 @@ function vis(){const a=$('allDay').checked;document.querySelectorAll('.t').forEa
   document.querySelector('.wk').classList.toggle('hide',f!=='WEEKLY');document.querySelector('.mo').classList.toggle('hide',f!=='MONTHLY');
   document.querySelector('.mpos').classList.toggle('hide',$('mMode').value!=='pos');
   $('del').classList.toggle('hide',S.ev.length<2)}
-function chips(){const c=$('chips');c.textContent='';
-  S.ev.forEach((e,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',i===S.cur);b.textContent=(check(e)?'⚠ ':'')+(e.title||'Untitled meeting');b.onclick=()=>{S.cur=i;save();load()};c.appendChild(b)});
-  const a=document.createElement('button');a.type='button';a.className='chip add';a.textContent='+ Add meeting';a.onclick=()=>{S.ev.push(blank());S.cur=S.ev.length-1;S.draft=true;save();load();$('title').focus()};c.appendChild(a)}
+// meeting tabs: updated in place, so a click that also ends an edit elsewhere still lands
+function chips(){const c=$('chips');
+  let add=c.querySelector('.add');
+  if(!add){add=document.createElement('button');add.type='button';add.className='chip add';add.textContent='+ Add meeting';
+    add.onclick=()=>{S.ev.push(blank());S.cur=S.ev.length-1;S.draft=true;save();load();$('title').focus()};c.appendChild(add)}
+  const tabs=[...c.querySelectorAll('.chip:not(.add)')];
+  tabs.slice(S.ev.length).forEach(b=>b.remove());
+  S.ev.forEach((e,i)=>{let b=tabs[i];
+    if(!b){b=document.createElement('button');b.type='button';b.className='chip';b.onclick=()=>{S.cur=+b.dataset.i;save();load()};c.insertBefore(b,add)}
+    b.dataset.i=i;b.setAttribute('aria-pressed',i===S.cur);
+    const t=(check(e)?'⚠ ':'')+(e.title||'Untitled meeting');if(b.textContent!==t)b.textContent=t})}
 
 function when(e){
   const sd=pd(e.sDate);const ds=x=>x.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
@@ -450,10 +394,10 @@ function render(){const e=S.ev[S.cur];$('err').textContent=check(e);
   tags.forEach(t=>{const s=document.createElement('span');s.textContent=t;$('pTags').appendChild(s)});
   cache=build();
   const ok=S.ev.filter(x=>!check(x)).length;
-  $('cTitle').textContent=`iCalendar text · ${ok} of ${S.ev.length} meeting${S.ev.length>1?'s':''}`;
+  $('cTitle').textContent=`iCalendar preview · ${ok} of ${S.ev.length} meeting${S.ev.length>1?'s':''}`;
   $('cSize').textContent=enc.encode(cache).length+' bytes';
   $('out').innerHTML=cache.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/^([A-Z-]+)(?=[;:])/gm,'<span class="k">$1</span>');
-  $('dl').disabled=$('copy').disabled=!ok}
+  $('dl').disabled=!ok;$('pub').disabled=!S.known}
 
 function changed(){if(!S.draft){S.draft=true;note()}}
 
@@ -473,7 +417,7 @@ function roleList(){const box=$('roleList');box.textContent='';
     row.querySelector('button').onclick=ev=>{const b=ev.currentTarget;
       if(used&&!b.dataset.sure){b.dataset.sure=1;b.textContent=`Remove from ${used} meeting${used===1?'':'s'}?`;setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove'},4000);return}
       S.roles.splice(i,1);S.ev.forEach(e=>e.aud=e.aud.filter(a=>a!==r.id));
-      rolesChanged(true);msg(`Removed the role “${r.label}”. Download to publish.`)};
+      rolesChanged(true);msg(`Removed the role “${r.label}”. Publish to make it live.`)};
     box.appendChild(row)})}
 // full: redraw the role list too (only when a role is added or removed, so focus stays put)
 function rolesChanged(full){changed();const e=S.ev[S.cur];pills('aud',AUD());setP('aud',e.aud);if(full)roleList();chips();render();save()}
@@ -483,7 +427,7 @@ $('addRole').onsubmit=ev=>{ev.preventDefault();
   let id=slug(label),n=2;const taken=x=>FIXED.some(f=>f[0]===x)||S.roles.some(r=>r.id===x)||x==='emerging-pastors';
   while(taken(id))id=slug(label)+'-'+n++;
   S.roles.push({id,label,leader:false,hidden:false});$('newRole').value='';
-  rolesChanged(true);msg(`Added “${label}”. Tick it on any meeting, then download to publish.`);$('newRole').focus()};
+  rolesChanged(true);msg(`Added “${label}”. Tick it on any meeting, then publish.`);$('newRole').focus()};
 $('f').addEventListener('input',ev=>{
   const id=ev.target.id;
   if(id==='sDate'&&$('eDate').value<$('sDate').value)$('eDate').value=$('sDate').value;
@@ -494,27 +438,55 @@ $('f').addEventListener('input',ev=>{
   if(id==='freq'||id==='mMode'||id==='sDate'||ev.target.closest('#wDays,#mWeeks,#mDays'))$('hint').textContent=align(e);
   vis();chips();render();save()});
 $('f').addEventListener('change',ev=>{read();vis();chips();render();save();if(ev.target.closest('#aud'))roleList()});
-$('fname').addEventListener('input',()=>{S.fname=$('fname').value;save()});
-$('del').onclick=()=>{if(S.ev.length<2)return;const t=S.ev[S.cur].title||'Untitled meeting';S.ev.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);S.draft=true;save();load();msg(`Removed “${t}”. Download to publish.`)};
+$('del').onclick=()=>{if(S.ev.length<2)return;const t=S.ev[S.cur].title||'Untitled meeting';S.ev.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);S.draft=true;save();load();msg(`Removed “${t}”. Publish to make it live.`)};
 $('reset').onclick=()=>{if(S.draft&&!$('reset').dataset.sure){$('reset').dataset.sure=1;$('reset').textContent='Click again to discard your changes';setTimeout(()=>{delete $('reset').dataset.sure;$('reset').textContent='Discard changes & reload live calendar'},4000);return}
-  delete $('reset').dataset.sure;$('reset').textContent='Discard changes & reload live calendar';loadLive().then(()=>msg('Reloaded the live calendar.'))};
+  delete $('reset').dataset.sure;$('reset').textContent='Discard changes & reload live calendar';loadLive().then(()=>S.known&&msg('Reloaded the live calendar.'))};
 
 let mt;function msg(t,bad){$('msg').textContent=t;$('msg').style.color=bad?'var(--red)':'';clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',6000)}
-const fileName=()=>(($('fname').value||'event').trim().replace(/\.ics$/i,'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'event')+'.ics';
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(cache);msg('Copied.')}catch(e){
-  const r=document.createRange();r.selectNodeContents($('out'));const s=getSelection();s.removeAllRanges();s.addRange(r);msg('Text selected — copy it from the preview.')}};
 $('dl').onclick=()=>{
-  const bad=S.ev.filter(check).length;
   const u=URL.createObjectURL(new Blob([cache],{type:'text/calendar;charset=utf-8'}));
-  const a=document.createElement('a');a.href=u;a.download=fileName();document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(u),4000);
-  msg('Saved '+fileName()+(bad?` — ${bad} meeting${bad>1?'s were':' was'} left out because of a problem (marked ⚠).`:'. Upload it to publish.'),!!bad)};
+  const a=document.createElement('a');a.href=u;a.download='anfgc-calendar-backup.ics';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),4000);msg('Saved a backup copy of the calendar.')};
 
-if(S&&Array.isArray(S.ev)&&S.ev.length){if(S.cur>=S.ev.length)S.cur=0;
-  if(!Array.isArray(S.roles))fetch('/event.ics',{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(t=>{const r=parseRoles(t);S.roles=r.length?r:DEFAULT_ROLES.map(x=>({...x}));save();load()});
-  else load()}
-else loadLive();
-}
+// publish: save every role and meeting, then delete what was removed here
+async function publish(){
+  if(!S.known)return;
+  const bad=S.ev.filter(check);
+  if(bad.length){msg(`Fix the meeting${bad.length>1?'s':''} marked ⚠ first: ${bad.map(e=>e.title||'Untitled meeting').join(', ')}.`,true);return}
+  const roles=S.roles.map(roleToRow),meetings=S.ev.map(toRow).map(m=>({...m,updated_at:new Date().toISOString()}));
+  const goneM=S.known.ev.filter(u=>!meetings.some(m=>m.uid===u)),goneR=S.known.roles.filter(id=>!roles.some(r=>r.id===id));
+  const b=$('pub');b.disabled=true;b.textContent='Publishing…';
+  try{
+    for(const step of [
+      ()=>roles.length&&db.from('roles').upsert(roles),
+      ()=>db.from('meetings').upsert(meetings),
+      ()=>goneM.length&&db.from('meetings').delete().in('uid',goneM),
+      ()=>goneR.length&&db.from('roles').delete().in('id',goneR)]){
+      const res=await step();if(res&&res.error)throw res.error}
+    S.known={ev:meetings.map(m=>m.uid),roles:roles.map(r=>r.id)};S.draft=false;save();note();
+    msg('Published. Subscribers see the changes at their calendar’s next refresh.')}
+  catch(e){console.error(e);
+    msg(e.code==='42501'?'Your account is not allowed to make changes. Ask to be added as a calendar admin.':'Could not publish: '+(e.message||'check your connection')+'. Nothing was lost; try again.',true)}
+  finally{b.textContent='Publish changes';b.disabled=!S.known}}
+$('pub').onclick=publish;
+
+// sign in: only accounts in the admins table may use this page
+const show=(id,on)=>$(id).classList.toggle('hide',!on);
+function signedOut(why){show('app',false);show('who',false);show('chips',false);show('login',true);$('lErr').textContent=why||''}
+async function start(){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session)return signedOut();
+  const {data:ok,error}=await db.rpc('is_admin');
+  if(error||!ok){await db.auth.signOut();return signedOut(error?'Could not check your access. Please try again.':'This account is not a calendar admin.')}
+  $('whoEmail').textContent='Signed in as '+session.user.email;
+  show('login',false);show('who',true);show('chips',true);show('app',true);
+  if(S&&S.known&&Array.isArray(S.ev)&&S.ev.length&&Array.isArray(S.roles)){if(S.cur>=S.ev.length)S.cur=0;load()}else await loadLive()}
+$('login').onsubmit=async ev=>{ev.preventDefault();const b=$('lGo');b.disabled=true;$('lErr').textContent='';
+  const {error}=await db.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});
+  b.disabled=false;if(error){$('lErr').textContent=error.message==='Invalid login credentials'?'That email and password do not match.':error.message;return}
+  $('lPass').value='';start()};
+$('signOut').onclick=async()=>{await db.auth.signOut();localStorage.removeItem(KEY);S=null;signedOut()};
+start();
 </script>
 </body>
 </html>
