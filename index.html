@@ -1,58 +1,147 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ANFGC Ottawa Leadership Calendar</title><style>body{font:16px system-ui;background:#f1f5f9;color:#14273f;margin:0;min-height:100vh;display:grid;place-items:center}main{box-sizing:border-box;width:min(92%,480px);padding:36px;margin:24px 0;background:white;border-radius:20px;box-shadow:0 12px 40px #14273f16}h1{font-size:32px;line-height:1.15}h2{font-size:18px;margin:24px 0 8px}a.btn,button{display:block;box-sizing:border-box;width:100%;padding:14px;margin:12px 0;text-align:center;border:1px solid #14273f;border-radius:9px;background:#14273f;color:white;text-decoration:none;font:inherit;cursor:pointer}button{background:white;color:#14273f}a.btn[aria-disabled=true]{opacity:.4;pointer-events:none}small{color:#475569;overflow-wrap:anywhere}fieldset{border:0;padding:0;margin:0}label{display:flex;gap:10px;align-items:center;padding:8px 0;cursor:pointer}#roles input{width:18px;height:18px;accent-color:#14273f}#signup label{display:block;padding:0;margin:12px 0;font-size:14px;font-weight:600;color:#475569;cursor:default}#signup input{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:12px;font:inherit;color:#14273f;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc}#signup button{background:#14273f;color:white}#signup button:disabled{opacity:.4;cursor:default}.hp{position:absolute;left:-9999px}.err{color:#b42318}.hide{display:none}ul{padding-left:20px;margin:6px 0}li{margin:4px 0}.logo{margin:-36px -36px 24px;padding:24px 28px;background:#14273f;border-radius:20px 20px 0 0}.logo img{display:block;width:100%;height:auto}</style></head><body><main><div class="logo"><img src="/logo.png" alt="ANFGC – All Nations Full Gospel Church, Ottawa, Canada" width="868" height="323"></div><small>2027</small><h1>Leadership Calendar</h1><p>Choose your role(s) and subscribe once. You will only see the meetings meant for you, and receive future updates automatically. All times are Toronto Eastern Time (EST/EDT).</p>
-<fieldset id="roles"><h2>I am a…</h2>
-<p id="rolesLoading"><small>Loading roles…</small></p>
-</fieldset>
-<h2>Your meetings</h2><ul id="meetings"><li><small>Select a role above.</small></li></ul>
-<h2>Sign up</h2>
-<form id="signup">
-<input type="hidden" name="roles" id="rolesField">
-<p class="hp"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
-<label>Full name<input name="name" id="name" required maxlength="120" autocomplete="name"></label>
-<label>Ministry<input name="ministry" id="ministry" required maxlength="120" placeholder="e.g. Choir, Ushering, Media, Cell leader"></label>
-<button type="submit" id="join">Sign up &amp; get my calendar</button>
-<p role="alert" id="formErr" class="err"></p>
-</form>
-<div id="sub" class="hide"><p id="who"></p>
-<a class="btn" id="apple" href="#">Subscribe with Apple Calendar</a><a class="btn" id="google" href="#" target="_blank" rel="noopener">Subscribe with Google Calendar</a><a class="btn" href="https://outlook.live.com/calendar/" target="_blank" rel="noopener">Open Outlook Calendar</a><button id="copy">Copy my calendar URL</button><small>In Outlook, choose Add calendar → Subscribe from web and paste the URL below. Use subscription rather than importing a file.</small><p><small id="url"></small></p><p role="status" id="status"></p></div></main>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1C1C1E" media="(prefers-color-scheme: dark)">
+<title>Leadership Calendar · ANFGC Ottawa</title>
+<link rel="stylesheet" href="/lib/apple.css">
+<style>
+main { width: min(100%, 560px); margin: 0 auto; padding: max(32px, env(safe-area-inset-top)) 16px 48px; }
+.brand { display: flex; align-items: center; gap: 12px; margin: 0 4px 16px; }
+.brand .caption { line-height: 1.3; }
+.brand b { display: block; color: var(--label); font-size: 13px; font-weight: 600; }
+.intro { margin: 8px 4px 0; color: var(--label-2); font-size: 15px; }
+section { margin-top: 32px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+.roles .row { cursor: pointer; transition: background var(--fast) var(--spring); }
+.roles .row:hover { background: var(--selection); }
+.roles .row:active { background: var(--fill-hover); }
+.meetings .row { color: var(--label); }
+.meetings .ic { color: var(--accent); }
+.meetings .empty { color: var(--label-3); }
+.count { margin-left: auto; color: var(--label-2); font-size: 13px; }
+.form .row-label { width: 88px; }
+.form .plain { text-align: right; }
+.actions { margin-top: 16px; }
+.subscribe .ic { color: var(--accent); }
+.url { margin: 8px 16px 0; font: 12px/1.4 var(--mono); color: var(--label-2); overflow-wrap: anywhere; user-select: all; }
+.who { margin: 0 16px 8px; font-size: 13px; color: var(--label-2); }
+.who a { color: var(--accent); text-decoration: none; }
+.who a:hover { text-decoration: underline; }
+.hp { position: absolute; left: -9999px; }
+.loading { color: var(--label-3); }
+@media (max-width: 420px) { .large-title { font-size: 30px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 14h2M13.5 14h2M8.5 17h2"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+</svg>
+
+<main>
+  <header>
+    <div class="brand">
+      <div class="appicon" role="img" aria-label="ANFGC emblem"></div>
+      <div class="caption"><b>All Nations Full Gospel Church</b>Ottawa · 2027</div>
+    </div>
+    <h1 class="large-title">Leadership Calendar</h1>
+    <p class="intro">Choose your roles and subscribe once. You'll only see your meetings, and updates arrive on their own.</p>
+  </header>
+
+  <section>
+    <fieldset id="roles" class="roles">
+      <legend class="section-label">Your Roles</legend>
+      <div class="group" id="roleList">
+        <div class="row loading" id="rolesLoading">Loading…</div>
+      </div>
+    </fieldset>
+  </section>
+
+  <section>
+    <h2 class="section-label">Your Meetings <span class="num" id="meetingCount"></span></h2>
+    <div class="group meetings" id="meetings"><div class="row empty">Select a role above.</div></div>
+    <p class="group-note">Times are Eastern Time (Toronto).</p>
+  </section>
+
+  <section>
+    <form id="signup" class="form" novalidate>
+      <h2 class="section-label">Sign Up</h2>
+      <input type="hidden" name="roles" id="rolesField">
+      <p class="hp"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+      <div class="group">
+        <label class="row"><span class="row-label">Name</span><input class="plain" name="name" id="name" required maxlength="120" autocomplete="name" placeholder="Full name"></label>
+        <label class="row"><span class="row-label">Ministry</span><input class="plain" name="ministry" id="ministry" required maxlength="120" placeholder="e.g. Choir, Media"></label>
+      </div>
+      <p role="alert" id="formErr" class="err"></p>
+      <div class="actions"><button type="submit" class="btn primary large block" id="join">Sign Up &amp; Get Calendar</button></div>
+    </form>
+
+    <div id="sub" class="hide">
+      <h2 class="section-label">Subscribe</h2>
+      <p class="who" id="who"></p>
+      <div class="group subscribe">
+        <a class="row row-button" id="apple" href="#"><svg class="ic"><use href="#i-apple"/></svg>Apple Calendar<svg class="ic sm chev"><use href="#i-chev"/></svg></a>
+        <a class="row row-button" id="google" href="#" target="_blank" rel="noopener"><svg class="ic"><use href="#i-globe"/></svg>Google Calendar<svg class="ic sm chev"><use href="#i-chev"/></svg></a>
+        <a class="row row-button" href="https://outlook.live.com/calendar/" target="_blank" rel="noopener"><svg class="ic"><use href="#i-mail"/></svg>Outlook<svg class="ic sm chev"><use href="#i-chev"/></svg></a>
+        <button type="button" class="row row-button" id="copy"><svg class="ic"><use href="#i-link"/></svg>Copy Calendar Link</button>
+      </div>
+      <p class="group-note">In Outlook, choose Add Calendar → Subscribe from Web and paste the link. Subscribe rather than import, so changes reach you.</p>
+      <p class="url" id="url"></p>
+    </div>
+  </section>
+</main>
+<div class="toast" id="status" role="status"><span class="dot ok"></span><span id="statusText"></span></div>
+
 <script type="module">
 // Roles and meetings come from Supabase (edited on /admin).
 import {SUPABASE_URL,SUPABASE_ANON_KEY,SIGNUP_SHEET_URL} from '/config.js';
 import {rest as restWith} from '/lib/supabase.js';
-const rest=(table,query)=>restWith(SUPABASE_URL,SUPABASE_ANON_KEY,table,query);
 import {meetingsFor} from '/lib/ics.js';
+const rest=(table,query)=>restWith(SUPABASE_URL,SUPABASE_ANON_KEY,table,query);
+const $=id=>document.getElementById(id);
 const ALIAS={'emerging-pastors':'emerging-leaders'},canon=r=>ALIAS[r]||r;
 let ROLES=[],MEETINGS=[],boxes=[];
 const pre=(new URLSearchParams(location.search).get('roles')||'').split(',').map(canon);
+
 Promise.all([rest('roles','order=sort'),rest('meetings','select=title,audience&order=sort')]).then(([roles,meetings])=>{
   ROLES=roles;MEETINGS=meetings;
-  const fs=document.getElementById('roles');document.getElementById('rolesLoading').remove();
+  const list=$('roleList');$('rolesLoading').remove();
   for(const r of roles.filter(r=>r.show_on_form)){
-    const l=document.createElement('label'),b=document.createElement('input');
-    b.type='checkbox';b.value=r.id;b.checked=pre.includes(r.id);b.onchange=update;
-    l.append(b,' '+r.label);fs.appendChild(l);boxes.push(b);
+    const l=document.createElement('label'),b=document.createElement('input'),s=document.createElement('span');
+    l.className='row';b.type='checkbox';b.className='check';b.value=r.id;b.checked=pre.includes(r.id);b.onchange=update;
+    s.textContent=r.label;l.append(b,s);list.appendChild(l);boxes.push(b);
   }
   update();
-}).catch(()=>{document.getElementById('rolesLoading').innerHTML='<small class="err">Could not load the roles. Please refresh the page.</small>'});
+}).catch(()=>{$('rolesLoading').textContent='Couldn’t load roles. Refresh to try again.';$('rolesLoading').style.color='var(--red)'});
+
 function update(){
   const roles=boxes.filter(b=>b.checked).map(b=>b.value);
   const ok=roles.length>0;
   const url=location.origin+'/calendar.ics?roles='+roles.join(',');
   const webcal=url.replace(/^https?:/,'webcal:');
-  document.getElementById('url').textContent=ok?url:'';
-  const apple=document.getElementById('apple'),google=document.getElementById('google');
-  apple.href=webcal;google.href='https://calendar.google.com/calendar/render?cid='+encodeURIComponent(webcal);
-  [apple,google].forEach(a=>a.setAttribute('aria-disabled',!ok));
-  document.getElementById('copy').disabled=!ok;
-  document.getElementById('rolesField').value=roles.join(',');
-  document.getElementById('join').disabled=!ok;
-  const list=document.getElementById('meetings');
-  list.innerHTML='';
+  $('url').textContent=ok?url:'';
+  $('apple').href=webcal;$('google').href='https://calendar.google.com/calendar/render?cid='+encodeURIComponent(webcal);
+  [$('apple'),$('google')].forEach(a=>a.setAttribute('aria-disabled',!ok));
+  $('copy').disabled=!ok;
+  $('rolesField').value=roles.join(',');
+  $('join').disabled=!ok;
+  const list=$('meetings');list.textContent='';
   const mine=ok?meetingsFor(MEETINGS,ROLES,roles):[];
-  if(!mine.length){list.innerHTML='<li><small>Select a role above.</small></li>';return}
-  mine.forEach(e=>{const li=document.createElement('li');li.textContent=e.title;list.appendChild(li)});
+  $('meetingCount').textContent=mine.length?'· '+mine.length:'';
+  if(!mine.length){list.innerHTML='<div class="row empty">Select a role above.</div>';return}
+  mine.forEach(e=>{const r=document.createElement('div');r.className='row indent';
+    r.innerHTML='<svg class="ic"><use href="#i-cal"/></svg><span></span>';r.querySelector('span').textContent=e.title;list.appendChild(r)});
   history.replaceState(null,'','?roles='+roles.join(','));
 }
+
 // sign-up: saved to the Supabase signups table, and copied to the Google Sheet
 async function saveSignup(name,ministry,roles){
   const r=await fetch(SUPABASE_URL+'/rest/v1/signups',{method:'POST',
@@ -64,16 +153,17 @@ async function copyToSheet(form){
   const r=await fetch(SIGNUP_SHEET_URL,{method:'POST',body:new URLSearchParams(new FormData(form))});
   if(!(await r.json()).ok)throw new Error('sheet')}
 const KEY='anfgc-signup';
-function showSub(d){document.getElementById('signup').classList.add('hide');document.getElementById('sub').classList.remove('hide');
-  const who=document.getElementById('who');who.textContent='Signed up as '+d.name+' ('+d.ministry+'). ';
-  const a=document.createElement('a');a.href='#';a.textContent='Not you?';a.onclick=ev=>{ev.preventDefault();localStorage.removeItem(KEY);document.getElementById('sub').classList.add('hide');document.getElementById('signup').classList.remove('hide')};who.appendChild(a)}
+function showSub(d){$('signup').classList.add('hide');$('sub').classList.remove('hide');
+  const who=$('who');who.textContent='Signed up as '+d.name+' · '+d.ministry+'. ';
+  const a=document.createElement('a');a.href='#';a.textContent='Not you?';
+  a.onclick=ev=>{ev.preventDefault();localStorage.removeItem(KEY);$('sub').classList.add('hide');$('signup').classList.remove('hide')};who.appendChild(a)}
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.name)showSub(d)}catch{}
-document.getElementById('signup').onsubmit=async ev=>{ev.preventDefault();
-  const f=ev.target,err=document.getElementById('formErr'),btn=document.getElementById('join');err.textContent='';
-  const name=document.getElementById('name').value.trim(),ministry=document.getElementById('ministry').value.trim(),roles=document.getElementById('rolesField').value;
-  if(!name||!ministry){err.textContent='Please enter your name and ministry.';return}
-  if(!roles){err.textContent='Please choose at least one role above.';return}
-  btn.disabled=true;btn.textContent='Signing up…';
+$('signup').onsubmit=async ev=>{ev.preventDefault();
+  const f=ev.target,err=$('formErr'),btn=$('join');err.textContent='';
+  const name=$('name').value.trim(),ministry=$('ministry').value.trim(),roles=$('rolesField').value;
+  if(!name||!ministry){err.textContent='Enter your name and ministry.';return}
+  if(!roles){err.textContent='Choose at least one role.';return}
+  btn.disabled=true;btn.textContent='Signing Up…';
   try{
     // bots fill the hidden field: pretend it worked and save nothing
     if(!f.elements['bot-field'].value){
@@ -81,7 +171,11 @@ document.getElementById('signup').onsubmit=async ev=>{ev.preventDefault();
       if(db.status==='rejected')console.error(db.reason);if(sheet.status==='rejected')console.error(sheet.reason);
       if(db.status==='rejected'&&sheet.status==='rejected')throw 0}
     const d={name,ministry};try{localStorage.setItem(KEY,JSON.stringify(d))}catch{}showSub(d)}
-  catch{err.textContent='Could not sign you up. Please check your connection and try again.'}
-  finally{btn.textContent='Sign up & get my calendar';btn.disabled=!document.getElementById('rolesField').value}};
-document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('url').textContent);document.getElementById('status').textContent='Calendar URL copied.'}catch{document.getElementById('status').textContent='Select and copy the URL shown above.'}};
-</script></body></html>
+  catch{err.textContent='Couldn’t sign you up. Check your connection and try again.'}
+  finally{btn.textContent='Sign Up & Get Calendar';btn.disabled=!$('rolesField').value}};
+
+let tt;function toast(t){$('statusText').textContent=t;$('status').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('status').classList.remove('show'),2400)}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('url').textContent);toast('Link Copied')}catch{toast('Select and copy the link below.')}};
+</script>
+</body>
+</html>
