@@ -100,6 +100,16 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06), var(--shadow-sm);
 }
 
+/* brand banner: the church's navy with the full logo (its lettering is white) */
+.brand-banner {
+  --navy: #14273F; --gold: #E7DCAE;
+  position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+  padding: 20px 24px; border-radius: 20px; background: var(--navy); color: var(--gold);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), var(--shadow-sm);
+}
+.brand-banner img { display: block; width: min(100%, 340px); height: auto; }
+.brand-banner .tag { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 /* grouped lists (iOS inset grouped / macOS settings) */
 .group { background: var(--surface); border-radius: 12px; border: 1px solid var(--hairline); overflow: hidden; }
 .group + .footnote, .group-note { margin: 8px 16px 0; font-size: 13px; color: var(--label-2); }
