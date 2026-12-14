@@ -69,6 +69,16 @@ textarea{min-height:88px;resize:vertical}
 .code h3{font-size:15px;margin:0;padding:12px 16px;border-bottom:1px solid #ffffff22;color:#e7dcae;display:flex;justify-content:space-between;font-weight:600}
 .code pre{margin:0;padding:14px 16px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:420px;overflow:auto;white-space:pre}
 .code .k{color:#e7dcae}
+.col{display:grid;gap:20px;align-content:start}
+.card h2{font-size:18px;margin:0 0 6px}
+.role{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.role input[type=text]{margin:0;flex:1 1 100%}
+.role .btn{margin-left:auto}
+.role .tog{font-size:14px;min-height:0;margin:0;white-space:nowrap}
+.role .btn{min-height:40px;padding:0 12px}
+.role small{flex:1 1 100%;color:var(--mute);font-size:12px;margin-top:-4px}
+.addrole{display:flex;gap:10px;align-items:end;border-top:1px solid var(--line);padding-top:14px}
+.addrole label{flex:1;margin:0}
 </style>
 </head>
 <body>
@@ -84,6 +94,7 @@ textarea{min-height:88px;resize:vertical}
 </header>
 
 <main>
+<div class="col">
 <form class="card" id="f" novalidate>
   <p class="note" id="srcNote"></p>
   <fieldset>
@@ -96,7 +107,7 @@ textarea{min-height:88px;resize:vertical}
   <fieldset>
     <legend>Who is it for</legend>
     <div class="pills" id="aud"></div>
-    <p class="note">“Everyone” reaches every subscriber. “All leaders” reaches every leadership role.</p>
+    <p class="note">Pick as many as you need. “Everyone” reaches every subscriber. “All leaders” reaches every leadership role. Add or rename roles under Roles below.</p>
   </fieldset>
   <fieldset>
     <legend>When</legend>
@@ -158,6 +169,17 @@ textarea{min-height:88px;resize:vertical}
   </div>
 </form>
 
+<section class="card" id="rolesCard" aria-labelledby="rolesH">
+  <h2 id="rolesH">Roles</h2>
+  <p class="note">The groups people choose from when they subscribe. Each meeting can be for one or more of them. Changes are published with event.ics.</p>
+  <div id="roleList"></div>
+  <form class="addrole" id="addRole">
+    <label>New role<input id="newRole" maxlength="120" placeholder="e.g. Youth Leader"></label>
+    <button type="submit" class="btn p">Add role</button>
+  </form>
+</section>
+</div>
+
 <aside class="side">
   <div class="ticket" aria-live="polite">
     <div class="day"><span id="pMon"></span><b id="pDay"></b><span id="pWk"></span></div>
@@ -190,15 +212,27 @@ const localISO=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}
 const HOME='America/Toronto';
 const KEY='anfgc-admin-1';
 
-// Who each meeting is for. Keep in step with netlify/functions/calendar.mjs and index.html.
-const AUD=[['everyone','Everyone'],['leaders','All leaders'],['pastors','Pastors'],['ministry-heads','Ministry heads, directors & shadows'],['emerging-leaders','Emerging leaders (MIT, LIT, planters, connect leaders)'],['cell-leaders','Cell leaders'],['workers','Ministry workers']];
-const audName=v=>(AUD.find(a=>a[0]===v)||[,v])[1];
+// Roles people subscribe as. Saved in event.ics as X-ANFGC-ROLE lines, which the
+// sign-up page (index.html) and netlify/functions/calendar.mjs read.
+// A role's id is in subscribers' calendar URLs, so it never changes once published.
+const DEFAULT_ROLES=[
+ {id:'pastors',label:'Pastor (Pastoral Team)',leader:true,hidden:false},
+ {id:'ministry-heads',label:'Ministry Head, Director or Shadow (incl. in training)',leader:true,hidden:false},
+ {id:'emerging-leaders',label:'Emerging Leader (MIT, LIT, Planter, Connect Leader)',leader:true,hidden:false},
+ {id:'cell-leaders',label:'Cell Leader (incl. in training)',leader:true,hidden:false},
+ {id:'workers',label:'Ministry Worker',leader:false,hidden:false},
+ {id:'members',label:'Church Member',leader:false,hidden:true}];
+const FIXED=[['everyone','Everyone'],['leaders','All leaders']];
+// Who each meeting can be for: the two fixed groups, then every role.
+const AUD=()=>[...FIXED,...S.roles.map(r=>[r.id,r.label])];
+const audName=v=>(AUD().find(a=>a[0]===v)||[,v])[1];
+const slug=t=>t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'role';
 
 // The calendar header that stays the same in every download.
 const HEAD=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ANFGC Ottawa//Leadership Calendar//EN','CALSCALE:GREGORIAN',
  'X-WR-CALNAME:ANFGC Ottawa Leadership 2027','X-WR-TIMEZONE:America/Toronto','X-WR-CALDESC:ANFGC Ottawa Leadership Meetings',
- 'REFRESH-INTERVAL;VALUE=DURATION:PT1H','X-PUBLISHED-TTL:PT1H',
- 'BEGIN:VTIMEZONE','TZID:America/Toronto',
+ 'REFRESH-INTERVAL;VALUE=DURATION:PT1H','X-PUBLISHED-TTL:PT1H'];
+const TZ=['BEGIN:VTIMEZONE','TZID:America/Toronto',
  'BEGIN:DAYLIGHT','TZOFFSETFROM:-0500','TZOFFSETTO:-0400','TZNAME:EDT','DTSTART:19700308T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU','END:DAYLIGHT',
  'BEGIN:STANDARD','TZOFFSETFROM:-0400','TZOFFSETTO:-0500','TZNAME:EST','DTSTART:19701101T020000','RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU','END:STANDARD',
  'END:VTIMEZONE'];
@@ -212,7 +246,7 @@ $('tz').innerHTML=`<option value="${HOME}">${HOME.replace(/_/g,' ')} (recommende
 const DAYS=['SU','MO','TU','WE','TH','FR','SA'],DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const WEEKS=[['1','1st'],['2','2nd'],['3','3rd'],['4','4th'],['-1','Last']];
 const pills=(id,items)=>{$(id).innerHTML=items.map(([v,t])=>`<label class="pill"><input type="checkbox" value="${v}"><span>${t}</span></label>`).join('')};
-pills('wDays',DAYS.map((d,i)=>[d,DN[i]]));pills('mDays',DAYS.map((d,i)=>[d,DN[i]]));pills('mWeeks',WEEKS);pills('aud',AUD);
+pills('wDays',DAYS.map((d,i)=>[d,DN[i]]));pills('mDays',DAYS.map((d,i)=>[d,DN[i]]));pills('mWeeks',WEEKS);
 const getP=id=>[...$(id).querySelectorAll('input:checked')].map(x=>x.value);
 const setP=(id,a)=>$(id).querySelectorAll('input').forEach(x=>x.checked=(a||[]).includes(x.value));
 const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
@@ -279,6 +313,12 @@ function parseDT(params,v){
   if(tz)return {date:isoD(v),time:isoT(v),tz};
   if(v.endsWith('Z')){const ts=Date.UTC(+v.slice(0,4),+v.slice(4,6)-1,+v.slice(6,8),+v.slice(9,11),+v.slice(11,13));return {...fromUTC(ts,HOME),tz:HOME}}
   return {date:isoD(v),time:isoT(v),tz:'FLOAT'}}
+function parseRoles(text){const roles=[];
+  for(const line of text.replace(/\r?\n[ \t]/g,'').split(/\r?\n/)){
+    const m=line.match(/^X-ANFGC-ROLE((?:;[^:]*)?):(.*)$/);if(!m)continue;
+    const p=Object.fromEntries(m[1].split(';').filter(Boolean).map(kv=>[kv.split('=')[0].toUpperCase(),kv.slice(kv.indexOf('=')+1)]));
+    if(p.ID&&!roles.some(r=>r.id===p.ID))roles.push({id:p.ID,label:unesc(m[2]).trim(),leader:p.LEADER==='TRUE',hidden:p.HIDDEN==='TRUE'})}
+  return roles}
 function parseICS(text){
   const lines=text.replace(/\r?\n[ \t]/g,'').split(/\r?\n/);const out=[];let e=null,alarm=false;
   for(const line of lines){
@@ -318,7 +358,7 @@ function parseICS(text){
 
 function check(e){
   if(!e.title.trim())return 'Add a title.';
-  if(!e.aud.length)return 'Pick who this meeting is for.';
+  if(!AUD().some(a=>e.aud.includes(a[0])))return 'Pick who this meeting is for.';
   if(!e.sDate)return 'Pick a start date.';
   if(!e.eDate)return 'Pick an end date.';
   if(!e.allDay&&(!e.sTime||!e.eTime))return 'Pick start and end times.';
@@ -341,7 +381,7 @@ function vevent(e,stamp){const L=['BEGIN:VEVENT','UID:'+e.uid,'DTSTAMP:'+stamp];
     if(e.ends==='until'&&e.until)r+=';UNTIL='+(e.allDay?fDate(e.until):fl?fDate(e.until)+'T235959':fUTC(toUTC(e.until,'23:59',e.tz)));
     L.push(r)}
   L.push('SUMMARY:'+esc(e.title.trim()));
-  L.push('X-AUDIENCE:'+AUD.map(a=>a[0]).filter(a=>e.aud.includes(a)).join(','));
+  L.push('X-AUDIENCE:'+AUD().map(a=>a[0]).filter(a=>e.aud.includes(a)).join(','));
   if(e.location.trim())L.push('LOCATION:'+esc(e.location.trim()));
   if(e.description.trim())L.push('DESCRIPTION:'+esc(e.description.trim()));
   if(e.url.trim())L.push('URL:'+e.url.trim());
@@ -352,7 +392,8 @@ function vevent(e,stamp){const L=['BEGIN:VEVENT','UID:'+e.uid,'DTSTAMP:'+stamp];
     L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(e.title.trim()||'Reminder'),'TRIGGER:'+tr,'END:VALARM')}
   L.push('END:VEVENT');return L}
 
-function build(){const stamp=fUTC(new Date());const L=[...HEAD];
+const roleLine=r=>`X-ANFGC-ROLE;ID=${r.id}${r.leader?';LEADER=TRUE':''}${r.hidden?';HIDDEN=TRUE':''}:`+esc(r.label.trim()||r.id);
+function build(){const stamp=fUTC(new Date());const L=[...HEAD,...S.roles.map(roleLine),...TZ];
   for(const e of S.ev)if(!check(e))L.push(...vevent(e,stamp));
   L.push('END:VCALENDAR');return L.map(fold).join('\r\n')+'\r\n'}
 
@@ -362,11 +403,12 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 async function loadLive(){
   try{const r=await fetch('/event.ics',{cache:'no-store'});if(!r.ok)throw 0;
-    const ev=parseICS(await r.text());S={ev:ev.length?ev:[blank()],cur:0,fname:'event',draft:false}}
-  catch(e){S={ev:[blank()],cur:0,fname:'event',draft:false};msg('Could not load the live calendar. Starting empty.',true)}
+    const t=await r.text(),ev=parseICS(t),roles=parseRoles(t);S={ev:ev.length?ev:[blank()],roles:roles.length?roles:DEFAULT_ROLES.map(r=>({...r})),cur:0,fname:'event',draft:false}}
+  catch(e){S={ev:[blank()],roles:DEFAULT_ROLES.map(r=>({...r})),cur:0,fname:'event',draft:false};msg('Could not load the live calendar. Starting empty.',true)}
   save();load()}
 
 function load(){const e=S.ev[S.cur];
+  pills('aud',AUD());roleList();
   for(const k of F){const el=$(k);if(el.type==='checkbox')el.checked=!!e[k];else el.value=e[k]??''}
   if(!$('tz').value)$('tz').value=HOME;
   e.mWeeks=e.mWeeks||[];e.mDays=e.mDays||[];e.wDays=e.wDays||[];e.aud=e.aud||[];if(!e.mMode){e.mMode='date';$('mMode').value='date'}
@@ -414,6 +456,34 @@ function render(){const e=S.ev[S.cur];$('err').textContent=check(e);
   $('dl').disabled=$('copy').disabled=!ok}
 
 function changed(){if(!S.draft){S.draft=true;note()}}
+
+// role editor
+function roleList(){const box=$('roleList');box.textContent='';
+  S.roles.forEach((r,i)=>{const row=document.createElement('div');row.className='role';
+    const used=S.ev.filter(e=>e.aud.includes(r.id)).length;
+    row.innerHTML=`<input type="text" maxlength="120" aria-label="Role name"><label class="tog"><input type="checkbox" data-k="leader"> Leader</label><label class="tog"><input type="checkbox" data-k="show"> On sign-up form</label><button type="button" class="btn warn">Remove</button><small></small>`;
+    const [name,lead,show]=row.querySelectorAll('input');
+    name.value=r.label;lead.checked=r.leader;show.checked=!r.hidden;
+    const info=()=>row.querySelector('small').textContent=`In calendar links as “${r.id}” · ${used} meeting${used===1?'':'s'}`+(r.leader?' · also gets “All leaders” meetings':'')+(r.hidden?' · not on the sign-up form':'');
+    info();
+    name.oninput=()=>{r.label=name.value;rolesChanged()};
+    name.onblur=()=>{if(!r.label.trim()){r.label=r.id;name.value=r.id;rolesChanged()}};
+    lead.onchange=()=>{r.leader=lead.checked;info();rolesChanged()};
+    show.onchange=()=>{r.hidden=!show.checked;info();rolesChanged()};
+    row.querySelector('button').onclick=ev=>{const b=ev.currentTarget;
+      if(used&&!b.dataset.sure){b.dataset.sure=1;b.textContent=`Remove from ${used} meeting${used===1?'':'s'}?`;setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove'},4000);return}
+      S.roles.splice(i,1);S.ev.forEach(e=>e.aud=e.aud.filter(a=>a!==r.id));
+      rolesChanged(true);msg(`Removed the role “${r.label}”. Download to publish.`)};
+    box.appendChild(row)})}
+// full: redraw the role list too (only when a role is added or removed, so focus stays put)
+function rolesChanged(full){changed();const e=S.ev[S.cur];pills('aud',AUD());setP('aud',e.aud);if(full)roleList();chips();render();save()}
+$('addRole').onsubmit=ev=>{ev.preventDefault();
+  const label=$('newRole').value.trim();if(!label){$('newRole').focus();return}
+  if(S.roles.some(r=>r.label.trim().toLowerCase()===label.toLowerCase())){msg(`There is already a role called “${label}”.`,true);return}
+  let id=slug(label),n=2;const taken=x=>FIXED.some(f=>f[0]===x)||S.roles.some(r=>r.id===x)||x==='emerging-pastors';
+  while(taken(id))id=slug(label)+'-'+n++;
+  S.roles.push({id,label,leader:false,hidden:false});$('newRole').value='';
+  rolesChanged(true);msg(`Added “${label}”. Tick it on any meeting, then download to publish.`);$('newRole').focus()};
 $('f').addEventListener('input',ev=>{
   const id=ev.target.id;
   if(id==='sDate'&&$('eDate').value<$('sDate').value)$('eDate').value=$('sDate').value;
@@ -423,7 +493,7 @@ $('f').addEventListener('input',ev=>{
   if(id==='freq'||id==='mMode'){seed(e);setP('wDays',e.wDays);setP('mWeeks',e.mWeeks);setP('mDays',e.mDays)}
   if(id==='freq'||id==='mMode'||id==='sDate'||ev.target.closest('#wDays,#mWeeks,#mDays'))$('hint').textContent=align(e);
   vis();chips();render();save()});
-$('f').addEventListener('change',()=>{read();vis();chips();render();save()});
+$('f').addEventListener('change',ev=>{read();vis();chips();render();save();if(ev.target.closest('#aud'))roleList()});
 $('fname').addEventListener('input',()=>{S.fname=$('fname').value;save()});
 $('del').onclick=()=>{if(S.ev.length<2)return;const t=S.ev[S.cur].title||'Untitled meeting';S.ev.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);S.draft=true;save();load();msg(`Removed “${t}”. Download to publish.`)};
 $('reset').onclick=()=>{if(S.draft&&!$('reset').dataset.sure){$('reset').dataset.sure=1;$('reset').textContent='Click again to discard your changes';setTimeout(()=>{delete $('reset').dataset.sure;$('reset').textContent='Discard changes & reload live calendar'},4000);return}
@@ -440,7 +510,10 @@ $('dl').onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(u),4000);
   msg('Saved '+fileName()+(bad?` — ${bad} meeting${bad>1?'s were':' was'} left out because of a problem (marked ⚠).`:'. Upload it to publish.'),!!bad)};
 
-if(S&&Array.isArray(S.ev)&&S.ev.length){if(S.cur>=S.ev.length)S.cur=0;load()}else loadLive();
+if(S&&Array.isArray(S.ev)&&S.ev.length){if(S.cur>=S.ev.length)S.cur=0;
+  if(!Array.isArray(S.roles))fetch('/event.ics',{cache:'no-store'}).then(r=>r.ok?r.text():'').catch(()=>'').then(t=>{const r=parseRoles(t);S.roles=r.length?r:DEFAULT_ROLES.map(x=>({...x}));save();load()});
+  else load()}
+else loadLive();
 }
 </script>
 </body>

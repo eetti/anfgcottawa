@@ -7,6 +7,12 @@ X-WR-TIMEZONE:America/Toronto
 X-WR-CALDESC:ANFGC Ottawa Leadership Meetings
 REFRESH-INTERVAL;VALUE=DURATION:PT1H
 X-PUBLISHED-TTL:PT1H
+X-ANFGC-ROLE;ID=pastors;LEADER=TRUE:Pastor (Pastoral Team)
+X-ANFGC-ROLE;ID=ministry-heads;LEADER=TRUE:Ministry Head\, Director or Shadow (incl. in training)
+X-ANFGC-ROLE;ID=emerging-leaders;LEADER=TRUE:Emerging Leader (MIT\, LIT\, Planter\, Connect Leader)
+X-ANFGC-ROLE;ID=cell-leaders;LEADER=TRUE:Cell Leader (incl. in training)
+X-ANFGC-ROLE;ID=workers:Ministry Worker
+X-ANFGC-ROLE;ID=members;HIDDEN=TRUE:Church Member
 BEGIN:VTIMEZONE
 TZID:America/Toronto
 BEGIN:DAYLIGHT
