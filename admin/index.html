@@ -2,215 +2,287 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1C1C1E" media="(prefers-color-scheme: dark)">
 <title>Calendar Admin · ANFGC Ottawa</title>
+<link rel="stylesheet" href="/lib/apple.css">
 <style>
-:root{--navy:#14273f;--gold:#c9b45f;--ink:#14273f;--mute:#475569;--line:#d6dde6;--field:#f6f8fb;--bg:#fff;--red:#c2412d;--acc:#1d5b8f}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:#f1f5f9;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-header{background:var(--navy);color:#fff;padding:20px 20px 84px}
-header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
-header img{display:block;width:220px;height:auto}
-header h1{font-size:clamp(26px,4vw,36px);margin:10px 0 0;line-height:1.1}
-header p{margin:6px 0 0;color:#e7dcae;max-width:60ch;font-size:15px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:720px}
-.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff55;background:transparent;color:#fff;cursor:pointer;font-weight:500;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip[aria-pressed=true]{background:var(--gold);color:var(--navy);border-color:var(--gold)}
-.chip.add{border-style:dashed}
-main{max-width:1240px;margin:-60px auto 0;padding:0 16px 48px;display:grid;gap:20px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:20px}
-form.card{box-shadow:0 10px 30px #14273f1a}
-fieldset{border:0;padding:0;margin:0 0 18px}
-legend{font-weight:700;font-size:18px;margin-bottom:10px;padding:0}
-label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-bottom:12px}
-input,select,textarea{display:block;width:100%;margin-top:4px;min-height:44px;padding:9px 12px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--field)}
-textarea{min-height:88px;resize:vertical}
-.row{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
-.tog{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px;cursor:pointer}
-.tog input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--navy)}
-.hide{display:none!important}
-.err{color:var(--red);font-size:14px;font-weight:600;margin:0 0 12px}
-.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px}
-.btn{min-height:44px;padding:0 18px;border-radius:9px;border:1px solid var(--line);background:var(--field);cursor:pointer;font-weight:600}
-.btn.p{background:var(--navy);color:#fff;border-color:var(--navy)}
-.btn.warn{color:var(--red)}
-.btn:disabled{opacity:.45;cursor:default}
-.note{font-size:13px;color:var(--mute);margin:-4px 0 14px}
-.lab{display:block;font-size:14px;font-weight:500;color:var(--mute);margin:2px 0 6px}
-.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.pill{margin:0;cursor:pointer;position:relative}
-.pill input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
-.pill span{display:flex;align-items:center;justify-content:center;min-width:52px;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:21px;background:var(--field);color:var(--ink);font-weight:600;font-size:15px}
-.pill input:checked+span{background:var(--navy);border-color:var(--navy);color:#fff}
-.pill input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
-.hint{font-size:14px;color:var(--acc);margin:0}
-.side{display:grid;gap:16px;position:sticky;top:16px}
-@media(max-width:860px){.side{position:static}}
-.ticket{display:grid;grid-template-columns:84px minmax(0,1fr);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
-.day{background:var(--gold);color:var(--navy);text-align:center;padding:14px 6px}
-.day b{display:block;font-size:40px;line-height:1}
-.day span{font-size:14px;font-weight:600}
-.tk{padding:14px 16px}
-.tk h2{font-size:22px;margin:0;overflow-wrap:anywhere;line-height:1.15}
-.tk p{margin:6px 0 0;color:var(--mute);font-size:15px;overflow-wrap:anywhere}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.tags span{font-size:13px;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
-.tags span.aud{background:#f6efd2;border-color:#e4d59a}
-.acts{display:flex;flex-wrap:wrap;gap:10px}
-.acts .btn{flex:1 1 140px}
-.big{min-height:52px;font-size:17px}
-#msg{font-size:14px;color:var(--acc);margin:0;min-height:1.4em}
-.steps{font-size:14px;color:var(--mute);margin:0;padding-left:20px}
-.code{background:#0d1b2c;color:#dbe6f3;border-radius:14px}
-.code h3{font-size:15px;margin:0;padding:12px 16px;border-bottom:1px solid #ffffff22;color:#e7dcae;display:flex;justify-content:space-between;font-weight:600}
-.code pre{margin:0;padding:14px 16px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:420px;overflow:auto;white-space:pre}
-.code .k{color:#e7dcae}
-.col{display:grid;gap:20px;align-content:start}
-.card h2{font-size:18px;margin:0 0 6px}
-.role{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.role input[type=text]{margin:0;flex:1 1 100%}
-.role .btn{margin-left:auto}
-.role .tog{font-size:14px;min-height:0;margin:0;white-space:nowrap}
-.role .btn{min-height:40px;padding:0 12px}
-.role small{flex:1 1 100%;color:var(--mute);font-size:12px;margin-top:-4px}
-.addrole{display:flex;gap:10px;align-items:end;border-top:1px solid var(--line);padding-top:14px}
-.addrole label{flex:1;margin:0}
-#login{max-width:420px;margin:-60px auto 48px;box-shadow:0 10px 30px #14273f1a}
-#login h2{font-size:22px;margin:0 0 6px}
-.who{display:flex;gap:10px;align-items:center;color:#e7dcae;font-size:14px;margin-top:10px}
-.who button{min-height:32px;padding:0 12px;border-radius:16px;border:1px solid #ffffff55;background:transparent;color:#fff;cursor:pointer}
+:root { --sidebar: rgba(234, 234, 239, 0.72); --sbw: 260px; --inw: 320px; }
+@media (prefers-color-scheme: dark) { :root { --sidebar: rgba(44, 44, 46, 0.72); } }
+body { height: 100vh; height: 100dvh; overflow: hidden; }
+
+/* sign in */
+.signin { height: 100%; display: grid; place-items: center; padding: 24px 16px;
+  background: radial-gradient(1200px 600px at 50% -10%, var(--accent-tint), transparent 60%), var(--window); }
+.signin-card { width: min(100%, 380px); padding: 32px 24px 24px; border-radius: 20px; text-align: center;
+  background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--hairline); box-shadow: var(--shadow); }
+.signin-card .appicon { --t: 64px; margin: 0 auto 16px; }
+.signin-card p.footnote { margin: 4px 0 24px; }
+.signin-card .group { text-align: left; }
+.signin-card .err { text-align: left; }
+.signin-card .btn { margin-top: 16px; }
+
+/* window: sidebar | content | inspector */
+.window { display: grid; height: 100%; grid-template-columns: var(--sbw) minmax(0, 1fr) var(--inw);
+  transition: grid-template-columns 260ms var(--spring); }
+.window.sb-collapsed { --sbw: 0px; }
+.window.sb-collapsed .sidebar { border-right: 0; }
+.window.in-collapsed { --inw: 0px; }
+
+.sidebar { display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--hairline);
+  background: var(--sidebar); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); }
+.sb-top { display: flex; align-items: center; gap: 10px; padding: 16px 16px 12px; min-width: 260px; }
+.sb-top .appicon { --t: 30px; }
+.sb-top b { display: block; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+.sb-nav { flex: 1; overflow-y: auto; padding: 4px 10px 12px; min-width: 260px; }
+.sb-label { font-size: 11px; font-weight: 600; letter-spacing: 0.01em; text-transform: uppercase; color: var(--label-3); margin: 16px 8px 4px; }
+.sb-item { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px; margin: 1px 0;
+  border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; color: var(--label); font-size: 13.5px;
+  transition: background var(--fast) var(--spring), transform var(--fast) var(--spring); }
+.sb-item .ic { color: var(--accent); width: 17px; height: 17px; }
+.sb-item:hover { background: var(--selection); }
+.sb-item:active { transform: scale(0.98); }
+.sb-item[aria-current=true] { background: var(--fill-hover); font-weight: 600; }
+.sb-item .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-item .warn { color: var(--orange); }
+.sb-count { color: var(--label-3); font-size: 12px; }
+.sb-foot { padding: 10px; border-top: 1px solid var(--hairline); min-width: 260px; display: grid; gap: 6px; }
+.sb-foot .plain-btn { justify-content: flex-start; padding: 0 8px; }
+.account { display: flex; align-items: center; gap: 8px; padding: 0 0 0 8px; }
+.account .caption { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.main { position: relative; overflow-y: auto; overflow-x: hidden; background: var(--window); }
+.toolbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px;
+  background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--hairline); }
+.tb-title { flex: 1; overflow: hidden; }
+.tb-title h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-sub { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--label-2); white-space: nowrap; overflow: hidden; }
+.tb-sub span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.tb-actions { display: flex; align-items: center; gap: 6px; }
+
+.content { padding: 24px 32px 64px; }
+.content-inner { max-width: 680px; margin: 0 auto; }
+.content h3.section-label { margin-top: 28px; }
+.title-input { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; min-height: 36px; }
+.row.top { align-items: flex-start; }
+.row textarea.plain { min-height: 64px; resize: vertical; line-height: 1.45; }
+.row .field[type=date] { width: 150px; }
+.row .field[type=time] { width: 132px; }
+.row select.field { width: auto; max-width: 100%; }
+.row .num-field { width: 72px; text-align: right; }
+.rows-wrap { padding-top: 12px; padding-bottom: 12px; }
+.del-row { display: flex; justify-content: center; margin-top: 28px; }
+
+/* roles view */
+.role-card + .role-card { margin-top: 16px; }
+.role-name { font-weight: 600; font-size: 15px; }
+.role-note { margin: 6px 16px 0; font-size: 12px; color: var(--label-2); }
+.add-role { margin-top: 24px; }
+
+/* inspector */
+.inspector { overflow-y: auto; overflow-x: hidden; border-left: 1px solid var(--hairline); background: var(--surface-2); }
+.inspector > * { min-width: 296px; }
+.in-body { padding: 16px; display: grid; gap: 16px; }
+.in-body .section-label { margin: 8px 0 0 4px; }
+.event { display: grid; grid-template-columns: 64px minmax(0, 1fr); background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; }
+.ev-date { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 4px; border-right: 1px solid var(--hairline); }
+.ev-date span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; color: var(--accent); }
+.ev-date b { font-size: 28px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+.ev-date span:last-child { color: var(--label-2); font-weight: 500; text-transform: none; }
+.ev-body { padding: 12px 14px; }
+.ev-body h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.ev-body p { margin: 2px 0 0; font-size: 13px; color: var(--label-2); overflow-wrap: anywhere; }
+.ev-body p:empty { display: none; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.tags span { font-size: 11.5px; padding: 2px 8px; border-radius: 10px; background: var(--fill); color: var(--label-2); }
+.tags span.aud { background: var(--accent-tint); color: var(--accent); }
+.file { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; }
+.file summary { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; font-size: 13px; font-weight: 500; list-style: none; }
+.file summary::-webkit-details-marker { display: none; }
+.file summary::before { content: ""; width: 7px; height: 7px; border-right: 1.6px solid var(--label-3); border-bottom: 1.6px solid var(--label-3);
+  transform: rotate(-45deg); transition: transform 220ms var(--spring); margin-right: 2px; }
+.file[open] summary::before { transform: rotate(45deg); }
+.file summary span:last-child { margin-left: auto; color: var(--label-3); font-size: 12px; }
+.file pre { margin: 0; padding: 12px 14px; border-top: 1px solid var(--hairline); max-height: 360px; overflow: auto;
+  font: 11.5px/1.55 var(--mono); color: var(--label-2); white-space: pre; }
+.file pre .k { color: var(--accent); }
+
+.scrim { display: none; }
+
+/* narrower windows: inspector floats over the content */
+@media (max-width: 1180px) {
+  .window { grid-template-columns: var(--sbw) minmax(0, 1fr); }
+  .inspector { position: fixed; z-index: 20; top: 8px; right: 8px; bottom: 8px; width: 320px; border: 1px solid var(--hairline); border-radius: 16px;
+    background: var(--glass-strong); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--shadow);
+    transform: translateX(calc(100% + 16px)); transition: transform 280ms var(--spring); }
+  .window.in-open .inspector { transform: none; }
+}
+/* phones: the sidebar slides in */
+@media (max-width: 760px) {
+  .window, .window.sb-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { position: fixed; z-index: 30; top: 0; left: 0; bottom: 0; width: 280px; box-shadow: var(--shadow);
+    background: var(--glass-strong); transform: translateX(-100%); transition: transform 280ms var(--spring); }
+  .window.sb-open .sidebar { transform: none; }
+  .window.sb-open .scrim, .window.in-open .scrim { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(0, 0, 0, 0.2); }
+  .inspector { left: 8px; width: auto; }
+  .content { padding: 16px 16px 64px; }
+  .btn .lbl { display: none; }
+  .tb-actions .btn:not(.icon-btn):not(.primary) { width: 32px; padding: 0; }
+  .row-label { width: 88px; }
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="in">
-    <div>
-      <img src="/logo.png" alt="ANFGC – All Nations Full Gospel Church, Ottawa, Canada" width="868" height="323">
-      <h1>Calendar admin</h1>
-      <p>Edit the meetings and roles, choose who each meeting is for, then publish. Subscribers' calendars pick up changes at their next refresh.</p>
-      <div class="who hide" id="who"><span id="whoEmail"></span><button type="button" id="signOut">Sign out</button></div>
-    </div>
-    <div class="chips" id="chips" aria-label="Meetings in the calendar"></div>
-  </div>
-</header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15M5.5 8h2M5.5 11h2"/></symbol>
+  <symbol id="i-inspector" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15M16.5 8h2M16.5 11h2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M15.5 14.2c2.6-.3 4.5 1.3 5 4.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-publish" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 13v4.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V13"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></symbol>
+  <symbol id="i-revert" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 12.5h9L17.5 7"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4.5l8.5 15h-17z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-signout" viewBox="0 0 24 24"><path d="M14 4.5H7.5A2.5 2.5 0 0 0 5 7v10a2.5 2.5 0 0 0 2.5 2.5H14"/><path d="M10.5 12H20M16.5 8.5L20 12l-3.5 3.5"/></symbol>
+</svg>
 
-<form class="card hide" id="login">
-  <h2>Sign in</h2>
-  <p class="note">Only calendar admins can make changes.</p>
-  <label>Email<input type="email" id="lEmail" required autocomplete="username" inputmode="email"></label>
-  <label>Password<input type="password" id="lPass" required autocomplete="current-password"></label>
-  <p class="err" id="lErr" role="alert"></p>
-  <button type="submit" class="btn p big" id="lGo" style="width:100%">Sign in</button>
-</form>
-
-<main class="hide" id="app">
-<div class="col">
-<form class="card" id="f" novalidate>
-  <p class="note" id="srcNote"></p>
-  <fieldset>
-    <legend>Meeting</legend>
-    <label>Title<input id="title" required maxlength="300" placeholder="What's happening?"></label>
-    <label>Location<input id="location" placeholder="Address, room or video link"></label>
-    <label>Description<textarea id="description" placeholder="Agenda, notes, dial-in…"></textarea></label>
-    <label>Link<input id="url" type="url" inputmode="url" placeholder="https://"></label>
-  </fieldset>
-  <fieldset>
-    <legend>Who is it for</legend>
-    <div class="pills" id="aud"></div>
-    <p class="note">Pick as many as you need. “Everyone” reaches every subscriber. “All leaders” reaches every leadership role. Add or rename roles under Roles below.</p>
-  </fieldset>
-  <fieldset>
-    <legend>When</legend>
-    <label class="tog"><input type="checkbox" id="allDay"> All-day event</label>
-    <div class="row">
-      <label>Start date<input type="date" id="sDate"></label>
-      <label class="t">Start time<input type="time" id="sTime"></label>
-      <label>End date<input type="date" id="eDate"></label>
-      <label class="t">End time<input type="time" id="eTime"></label>
+<!-- sign in -->
+<div class="signin hide" id="loginWrap">
+  <form class="signin-card" id="login" novalidate>
+    <div class="appicon" role="img" aria-label="ANFGC emblem"></div>
+    <h1 class="title-2">Calendar Admin</h1>
+    <p class="footnote">Sign in with your admin account.</p>
+    <div class="group">
+      <label class="row"><span class="sr">Email</span><input class="plain" type="email" id="lEmail" required autocomplete="username" inputmode="email" placeholder="Email"></label>
+      <label class="row"><span class="sr">Password</span><input class="plain" type="password" id="lPass" required autocomplete="current-password" placeholder="Password"></label>
     </div>
-    <label class="t">Time zone<select id="tz"></select></label>
-  </fieldset>
-  <fieldset>
-    <legend>Reminder and repeat</legend>
-    <div class="row">
-      <label>Reminder<select id="alarm">
-        <option value="">None</option><option value="0">At start</option><option value="10">10 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option><option value="10080">1 week before</option>
-      </select></label>
-      <label>Repeats<select id="freq">
-        <option value="">Doesn't repeat</option><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option><option value="YEARLY">Yearly</option>
-      </select></label>
-    </div>
-    <div class="row rep">
-      <label>Every<input type="number" id="interval" min="1" max="99" inputmode="numeric"></label>
-      <label>Ends<select id="ends"><option value="never">Never</option><option value="count">After a number of times</option><option value="until">On a date</option></select></label>
-      <label class="c">Times<input type="number" id="count" min="1" max="999" inputmode="numeric"></label>
-      <label class="u">Last date<input type="date" id="until"></label>
-    </div>
-    <div class="wk">
-      <span class="lab">On these days</span>
-      <div class="pills" id="wDays"></div>
-    </div>
-    <div class="mo">
-      <label>On<select id="mMode"><option value="date">The same date each month</option><option value="pos">Particular weeks and days</option></select></label>
-      <div class="mpos">
-        <span class="lab">Which weeks</span>
-        <div class="pills" id="mWeeks"></div>
-        <span class="lab">Which days</span>
-        <div class="pills" id="mDays"></div>
-      </div>
-    </div>
-    <p class="hint" id="hint"></p>
-  </fieldset>
-  <fieldset>
-    <legend>Extras</legend>
-    <div class="row">
-      <label>Show as<select id="transp"><option value="OPAQUE">Busy</option><option value="TRANSPARENT">Free</option></select></label>
-      <label>Status<select id="status"><option value="CONFIRMED">Confirmed</option><option value="TENTATIVE">Tentative</option><option value="CANCELLED">Cancelled</option></select></label>
-    </div>
-    <div class="row">
-      <label>Organizer name<input id="orgName" autocomplete="name"></label>
-      <label>Organizer email<input id="orgEmail" type="email" inputmode="email" autocomplete="email"></label>
-    </div>
-  </fieldset>
-  <p class="err" id="err" role="alert"></p>
-  <div class="foot">
-    <button type="button" class="btn warn" id="del">Remove meeting</button>
-    <button type="button" class="btn" id="reset">Discard changes &amp; reload live calendar</button>
-  </div>
-</form>
-
-<section class="card" id="rolesCard" aria-labelledby="rolesH">
-  <h2 id="rolesH">Roles</h2>
-  <p class="note">The groups people choose from when they subscribe. Each meeting can be for one or more of them. Changes go live when you publish.</p>
-  <div id="roleList"></div>
-  <form class="addrole" id="addRole">
-    <label>New role<input id="newRole" maxlength="120" placeholder="e.g. Youth Leader"></label>
-    <button type="submit" class="btn p">Add role</button>
+    <p class="err" id="lErr" role="alert"></p>
+    <button type="submit" class="btn primary large block" id="lGo">Sign In</button>
   </form>
-</section>
 </div>
 
-<aside class="side">
-  <div class="ticket" aria-live="polite">
-    <div class="day"><span id="pMon"></span><b id="pDay"></b><span id="pWk"></span></div>
-    <div class="tk"><h2 id="pTitle"></h2><p id="pWhen"></p><p id="pWhere"></p><div class="tags" id="pTags"></div></div>
-  </div>
-  <div class="acts">
-    <button type="button" class="btn p big" id="pub">Publish changes</button>
-    <button type="button" class="btn big" id="dl">Download backup .ics</button>
-  </div>
-  <p id="msg" role="status"></p>
-  <p class="steps" style="padding:0">Publishing saves every meeting and role to the live calendar straight away. Meetings marked ⚠ need fixing first.</p>
-  <div class="code">
-    <h3><span id="cTitle">iCalendar text</span><span id="cSize"></span></h3>
-    <pre id="out"></pre>
-  </div>
-</aside>
-</main>
+<!-- app window -->
+<div class="window hide" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <div class="sb-top"><div class="appicon" role="img" aria-label="ANFGC emblem"></div><div><b>Calendar</b><span class="caption">ANFGC Ottawa</span></div></div>
+    <nav class="sb-nav">
+      <button type="button" class="sb-item" id="rolesNav"><svg class="ic"><use href="#i-people"/></svg><span class="nm">Roles</span><span class="sb-count num" id="roleCount"></span></button>
+      <p class="sb-label">Meetings</p>
+      <div id="chips" role="list"></div>
+    </nav>
+    <div class="sb-foot">
+      <button type="button" class="btn plain-btn" id="newMeeting"><svg class="ic"><use href="#i-plus"/></svg>New Meeting</button>
+      <div class="account"><span class="caption" id="whoEmail"></span><button type="button" class="btn icon-btn" id="signOut" title="Sign Out" aria-label="Sign Out"><svg class="ic"><use href="#i-signout"/></svg></button></div>
+    </div>
+  </aside>
+
+  <section class="main" id="main">
+    <header class="toolbar">
+      <button type="button" class="btn icon-btn" id="sbToggle" title="Show or Hide Sidebar" aria-label="Show or Hide Sidebar"><svg class="ic"><use href="#i-sidebar"/></svg></button>
+      <div class="tb-title"><h1 id="tbTitle">Calendar</h1><p class="tb-sub"><span class="dot" id="srcDot"></span><span id="srcNote"></span></p></div>
+      <div class="tb-actions">
+        <button type="button" class="btn" id="reset" title="Discard unpublished changes and reload the live calendar"><svg class="ic"><use href="#i-revert"/></svg><span class="lbl" id="resetLabel">Revert</span></button>
+        <button type="button" class="btn icon-btn" id="dl" title="Download Backup (.ics)" aria-label="Download Backup"><svg class="ic"><use href="#i-download"/></svg></button>
+        <button type="button" class="btn primary" id="pub"><svg class="ic"><use href="#i-publish"/></svg><span id="pubLabel">Publish</span></button>
+        <button type="button" class="btn icon-btn" id="inToggle" title="Show or Hide Preview" aria-label="Show or Hide Preview"><svg class="ic"><use href="#i-inspector"/></svg></button>
+      </div>
+    </header>
+
+    <!-- meeting editor -->
+    <div class="content" id="meetingView">
+      <form class="content-inner" id="f" novalidate>
+        <div class="group">
+          <div class="row"><input id="title" class="plain title-input" required maxlength="300" placeholder="Meeting Title" aria-label="Title"></div>
+          <label class="row"><span class="row-label">Location</span><input id="location" class="field" placeholder="Address, room or video link"></label>
+          <label class="row"><span class="row-label">Link</span><input id="url" class="field" type="url" inputmode="url" placeholder="https://"></label>
+          <div class="row top"><textarea id="description" class="plain" placeholder="Notes" aria-label="Notes"></textarea></div>
+        </div>
+
+        <h3 class="section-label">Who It’s For</h3>
+        <div class="group"><div class="row rows-wrap"><div class="tokens" id="aud" role="group" aria-label="Who it’s for"></div></div></div>
+        <p class="group-note">Everyone reaches every subscriber. All Leaders reaches every leader role.</p>
+
+        <h3 class="section-label">Date &amp; Time</h3>
+        <div class="group">
+          <label class="row"><span class="grow">All-Day</span><input type="checkbox" id="allDay" class="switch"></label>
+          <div class="row"><label class="row-label" for="sDate">Starts</label><div class="row-value"><input type="date" id="sDate" class="field"><input type="time" id="sTime" class="field t" aria-label="Start time"></div></div>
+          <div class="row"><label class="row-label" for="eDate">Ends</label><div class="row-value"><input type="date" id="eDate" class="field"><input type="time" id="eTime" class="field t" aria-label="End time"></div></div>
+          <div class="row t"><label class="row-label" for="tz">Time Zone</label><div class="row-value"><select id="tz" class="field"></select></div></div>
+        </div>
+
+        <h3 class="section-label">Repeat</h3>
+        <div class="group">
+          <div class="row"><div class="seg" data-for="freq" role="radiogroup" aria-label="Repeat"></div>
+            <select id="freq" class="sr" tabindex="-1" aria-hidden="true"><option value="">Never</option><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option><option value="YEARLY">Yearly</option></select></div>
+          <div class="row rep"><label class="row-label" for="interval">Every</label><div class="row-value"><input type="number" id="interval" class="field num-field" min="1" max="99" inputmode="numeric"><span class="footnote" id="unit"></span></div></div>
+          <div class="row rep wk"><span class="row-label">On</span><div class="row-value"><div class="tokens" id="wDays" role="group" aria-label="Days of the week"></div></div></div>
+          <div class="row rep mo"><span class="row-label">On</span><div class="row-value"><div class="seg" data-for="mMode" role="radiogroup" aria-label="Monthly on"></div>
+            <select id="mMode" class="sr" tabindex="-1" aria-hidden="true"><option value="date">Same Date</option><option value="pos">Weekday</option></select></div></div>
+          <div class="row rep mo mpos"><span class="row-label">Weeks</span><div class="row-value"><div class="tokens" id="mWeeks" role="group" aria-label="Weeks of the month"></div></div></div>
+          <div class="row rep mo mpos"><span class="row-label">Days</span><div class="row-value"><div class="tokens" id="mDays" role="group" aria-label="Days"></div></div></div>
+          <div class="row rep"><span class="row-label">Ends</span><div class="row-value"><div class="seg" data-for="ends" role="radiogroup" aria-label="Ends"></div>
+            <select id="ends" class="sr" tabindex="-1" aria-hidden="true"><option value="never">Never</option><option value="count">After</option><option value="until">On Date</option></select></div></div>
+          <div class="row rep c"><label class="row-label" for="count">After</label><div class="row-value"><input type="number" id="count" class="field num-field" min="1" max="999" inputmode="numeric"><span class="footnote">times</span></div></div>
+          <div class="row rep u"><label class="row-label" for="until">Last Date</label><div class="row-value"><input type="date" id="until" class="field"></div></div>
+        </div>
+        <p class="group-note hint" id="hint"></p>
+
+        <h3 class="section-label">Alert &amp; Availability</h3>
+        <div class="group">
+          <div class="row"><label class="row-label" for="alarm">Alert</label><div class="row-value"><select id="alarm" class="field">
+            <option value="">None</option><option value="0">At start</option><option value="10">10 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option><option value="10080">1 week before</option>
+          </select></div></div>
+          <div class="row"><span class="row-label">Show As</span><div class="row-value"><div class="seg" data-for="transp" role="radiogroup" aria-label="Show as"></div>
+            <select id="transp" class="sr" tabindex="-1" aria-hidden="true"><option value="OPAQUE">Busy</option><option value="TRANSPARENT">Free</option></select></div></div>
+          <div class="row"><label class="row-label" for="status">Status</label><div class="row-value"><select id="status" class="field"><option value="CONFIRMED">Confirmed</option><option value="TENTATIVE">Tentative</option><option value="CANCELLED">Cancelled</option></select></div></div>
+        </div>
+
+        <h3 class="section-label">Organizer</h3>
+        <div class="group">
+          <label class="row"><span class="row-label">Name</span><input id="orgName" class="field" autocomplete="name" placeholder="Optional"></label>
+          <label class="row"><span class="row-label">Email</span><input id="orgEmail" class="field" type="email" inputmode="email" autocomplete="email" placeholder="Optional"></label>
+        </div>
+
+        <p class="err" id="err" role="alert"></p>
+        <div class="del-row"><button type="button" class="btn destructive" id="del"><svg class="ic"><use href="#i-trash"/></svg>Delete Meeting</button></div>
+      </form>
+    </div>
+
+    <!-- roles -->
+    <div class="content hide" id="rolesView">
+      <div class="content-inner">
+        <p class="footnote" style="margin:0 16px 16px">The groups people choose when they subscribe. A meeting can be for any number of them.</p>
+        <div id="roleList"></div>
+        <form class="group add-role" id="addRole">
+          <div class="row"><input id="newRole" class="plain" maxlength="120" placeholder="New Role" aria-label="New role name"><button type="submit" class="btn plain-btn"><svg class="ic"><use href="#i-plus"/></svg>Add Role</button></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <aside class="inspector" id="inspector" aria-label="Preview">
+    <div class="in-body">
+      <p class="section-label">Preview</p>
+      <div class="event" aria-live="polite">
+        <div class="ev-date"><span id="pMon"></span><b class="num" id="pDay"></b><span id="pWk"></span></div>
+        <div class="ev-body"><h2 id="pTitle"></h2><p class="num" id="pWhen"></p><p id="pWhere"></p><div class="tags" id="pTags"></div></div>
+      </div>
+      <details class="file">
+        <summary><span id="cTitle">Calendar File</span><span class="num" id="cSize"></span></summary>
+        <pre id="out"></pre>
+      </details>
+      <p class="footnote" style="margin:0 4px">Publish saves every meeting and role to the live calendar. Subscribers see changes at their next refresh.</p>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+</div>
+
+<div class="toast" id="msg" role="status"><span class="dot ok"></span><span id="msgText"></span></div>
 
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
@@ -227,26 +299,41 @@ const enc=new TextEncoder();
 
 // Roles people subscribe as (the Supabase roles table).
 // A role's id is in subscribers' calendar URLs, so it never changes once published.
-const FIXED=[['everyone','Everyone'],['leaders','All leaders']];
+const FIXED=[['everyone','Everyone'],['leaders','All Leaders']];
 // Who each meeting can be for: the two fixed groups, then every role.
 const AUD=()=>[...FIXED,...S.roles.map(r=>[r.id,r.label])];
 const audName=v=>(AUD().find(a=>a[0]===v)||[,v])[1];
-const slug=t=>t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'role';
+const slug=t=>t.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'role';
 
 // time zone list
 let zones=[];try{zones=Intl.supportedValuesOf('timeZone')}catch(e){}
 for(const z of ['UTC',HOME])if(!zones.includes(z))zones.unshift(z);
-$('tz').innerHTML=`<option value="${HOME}">${HOME.replace(/_/g,' ')} (recommended)</option><option value="FLOAT">Floating (same clock time everywhere)</option>`+zones.filter(z=>z!==HOME).map(z=>`<option value="${z}">${z.replace(/_/g,' ')}</option>`).join('');
+$('tz').innerHTML=`<option value="${HOME}">Toronto (Eastern)</option><option value="FLOAT">Floating</option>`+zones.filter(z=>z!==HOME).map(z=>`<option value="${z}">${z.replace(/_/g,' ')}</option>`).join('');
 
-// pickers
+// pickers: capsule tokens
 const DAYS=['SU','MO','TU','WE','TH','FR','SA'],DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const WEEKS=[['1','1st'],['2','2nd'],['3','3rd'],['4','4th'],['-1','Last']];
-const pills=(id,items)=>{$(id).innerHTML=items.map(([v,t])=>`<label class="pill"><input type="checkbox" value="${v}"><span>${t}</span></label>`).join('')};
+const escH=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const pills=(id,items)=>{$(id).innerHTML=items.map(([v,t])=>`<label class="token"><input type="checkbox" value="${escH(v)}"><span>${escH(t)}</span></label>`).join('')};
 pills('wDays',DAYS.map((d,i)=>[d,DN[i]]));pills('mDays',DAYS.map((d,i)=>[d,DN[i]]));pills('mWeeks',WEEKS);
 const getP=id=>[...$(id).querySelectorAll('input:checked')].map(x=>x.value);
 const setP=(id,a)=>$(id).querySelectorAll('input').forEach(x=>x.checked=(a||[]).includes(x.value));
 const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
 const addDays=(s,n)=>{const x=pd(s);x.setDate(x.getDate()+n);return localISO(x)};
+
+// segmented controls drive a hidden <select>, so the form logic reads them like any field
+function segs(){document.querySelectorAll('.seg[data-for]').forEach(seg=>{
+  const sel=$(seg.dataset.for);
+  seg.innerHTML='<span class="thumb"></span>'+[...sel.options].map(o=>`<button type="button" role="radio" data-v="${escH(o.value)}">${escH(o.text)}</button>`).join('');
+  seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if(sel.value===b.dataset.v)return;sel.value=b.dataset.v;
+    sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))})})}
+function syncSegs(){document.querySelectorAll('.seg[data-for]').forEach(seg=>{
+  const v=$(seg.dataset.for).value;let on=null;
+  seg.querySelectorAll('button').forEach(b=>{const c=b.dataset.v===v;b.setAttribute('aria-checked',c);b.tabIndex=c?0:-1;if(c)on=b});
+  const th=seg.querySelector('.thumb');if(!on||!seg.offsetParent){th.style.width='0';return}
+  th.style.width=on.offsetWidth+'px';th.style.transform=`translateX(${on.offsetLeft}px)`})}
+segs();
 
 // repeat rules
 function matches(s,e){const x=pd(s),wd=DAYS[x.getDay()];
@@ -315,15 +402,15 @@ const roleToRow=(r,i)=>({id:r.id,label:r.label.trim()||r.id,leader:r.leader,show
 
 function check(e){
   if(!e.title.trim())return 'Add a title.';
-  if(!AUD().some(a=>e.aud.includes(a[0])))return 'Pick who this meeting is for.';
-  if(!e.sDate)return 'Pick a start date.';
-  if(!e.eDate)return 'Pick an end date.';
-  if(!e.allDay&&(!e.sTime||!e.eTime))return 'Pick start and end times.';
+  if(!AUD().some(a=>e.aud.includes(a[0])))return 'Choose who this meeting is for.';
+  if(!e.sDate)return 'Choose a start date.';
+  if(!e.eDate)return 'Choose an end date.';
+  if(!e.allDay&&(!e.sTime||!e.eTime))return 'Choose start and end times.';
   const s=e.allDay?e.sDate:e.sDate+'T'+e.sTime,en=e.allDay?e.eDate:e.eDate+'T'+e.eTime;
   if(e.allDay?en<s:en<=s)return 'The end must come after the start.';
   if(e.url&&!/^https?:\/\//i.test(e.url))return 'The link should start with https://';
   if(e.orgEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.orgEmail))return 'The organizer email looks incomplete.';
-  if(e.freq==='MONTHLY'&&e.mMode==='pos'&&(!e.mWeeks.length||!e.mDays.length))return 'Pick at least one week and one day for the monthly repeat.';
+  if(e.freq==='MONTHLY'&&e.mMode==='pos'&&(!e.mWeeks.length||!e.mDays.length))return 'Choose at least one week and one day for the monthly repeat.';
   if(e.freq&&e.ends==='until'&&(!e.until||e.until<e.sDate))return 'The repeat end date must be on or after the start.';
   return ''}
 
@@ -333,13 +420,13 @@ const build=()=>buildCalendar(S.ev.filter(e=>!check(e)).map(toRow));
 // state: edits are kept in this browser until published or discarded.
 // known: what was in the database when last loaded or published, so publishing
 // only deletes what this admin removed (not something another admin just added).
-let S=null;
+let S=null,view='meeting';
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 async function loadLive(){
   const [r,m]=await Promise.all([db.from('roles').select('*').order('sort'),db.from('meetings').select('*').order('sort')]);
   const err=r.error||m.error;
-  if(err){msg('Could not load the live calendar: '+err.message,true);if(!S)S={ev:[blank()],roles:[],cur:0,draft:false,known:null};load();return}
+  if(err){msg('Couldn’t load the live calendar: '+err.message,true);if(!S)S={ev:[blank()],roles:[],cur:0,draft:false,known:null};load();return}
   S={ev:m.data.length?m.data.map(fromRow):[blank()],roles:r.data.map(roleFromRow),cur:0,draft:false,
      known:{ev:m.data.map(x=>x.uid),roles:r.data.map(x=>x.id)}};
   save();load()}
@@ -351,51 +438,63 @@ function load(){const e=S.ev[S.cur];
   e.mWeeks=e.mWeeks||[];e.mDays=e.mDays||[];e.wDays=e.wDays||[];e.aud=e.aud||[];if(!e.mMode){e.mMode='date';$('mMode').value='date'}
   setP('wDays',e.wDays);setP('mWeeks',e.mWeeks);setP('mDays',e.mDays);setP('aud',e.aud);$('hint').textContent='';
   note();vis();chips();render()}
-function note(){$('srcNote').textContent=!S.known?'The live calendar did not load, so publishing is off. Use “Discard changes & reload” to try again.':S.draft?'You have unpublished changes (kept in this browser). Publish to make them live.':'Showing the live calendar.'}
+function note(){
+  const [cls,t]=!S.known?['bad','Not connected · use Revert to try again']:S.draft?['warn','Unpublished changes']:['ok','Up to date'];
+  $('srcDot').className='dot '+cls;$('srcNote').textContent=t}
 function read(){const e=S.ev[S.cur];for(const k of F){const el=$(k);e[k]=el.type==='checkbox'?el.checked:el.value}
   e.wDays=getP('wDays');e.mWeeks=getP('mWeeks');e.mDays=getP('mDays');e.aud=getP('aud')}
-function vis(){const a=$('allDay').checked;document.querySelectorAll('.t').forEach(x=>x.classList.toggle('hide',a));
-  const f=$('freq').value,en=$('ends').value;document.querySelector('.rep').classList.toggle('hide',!f);
-  document.querySelector('.c').classList.toggle('hide',en!=='count');document.querySelector('.u').classList.toggle('hide',en!=='until');
-  document.querySelector('.wk').classList.toggle('hide',f!=='WEEKLY');document.querySelector('.mo').classList.toggle('hide',f!=='MONTHLY');
-  document.querySelector('.mpos').classList.toggle('hide',$('mMode').value!=='pos');
-  $('del').classList.toggle('hide',S.ev.length<2)}
-// meeting tabs: updated in place, so a click that also ends an edit elsewhere still lands
+function vis(){
+  const set=(sel,on)=>document.querySelectorAll(sel).forEach(x=>x.classList.toggle('hide',!on));
+  const f=$('freq').value,en=$('ends').value,mm=$('mMode').value;
+  set('.t',!$('allDay').checked);set('.rep',!!f);set('.wk',f==='WEEKLY');set('.mo',f==='MONTHLY');set('.mpos',f==='MONTHLY'&&mm==='pos');
+  set('.c',!!f&&en==='count');set('.u',!!f&&en==='until');
+  $('del').classList.toggle('hide',S.ev.length<2);
+  syncSegs()}
+
+// sidebar: Roles, then one item per meeting (updated in place, so a click that also ends an edit still lands)
 function chips(){const c=$('chips');
-  let add=c.querySelector('.add');
-  if(!add){add=document.createElement('button');add.type='button';add.className='chip add';add.textContent='+ Add meeting';
-    add.onclick=()=>{S.ev.push(blank());S.cur=S.ev.length-1;S.draft=true;save();load();$('title').focus()};c.appendChild(add)}
-  const tabs=[...c.querySelectorAll('.chip:not(.add)')];
+  const tabs=[...c.querySelectorAll('.sb-item')];
   tabs.slice(S.ev.length).forEach(b=>b.remove());
   S.ev.forEach((e,i)=>{let b=tabs[i];
-    if(!b){b=document.createElement('button');b.type='button';b.className='chip';b.onclick=()=>{S.cur=+b.dataset.i;save();load()};c.insertBefore(b,add)}
-    b.dataset.i=i;b.setAttribute('aria-pressed',i===S.cur);
-    const t=(check(e)?'⚠ ':'')+(e.title||'Untitled meeting');if(b.textContent!==t)b.textContent=t})}
+    if(!b){b=document.createElement('button');b.type='button';b.className='sb-item';b.setAttribute('role','listitem');
+      b.innerHTML='<svg class="ic"><use href="#i-cal"/></svg><span class="nm"></span><svg class="ic sm warn hide" aria-label="Needs attention"><use href="#i-warn"/></svg>';
+      b.onclick=()=>{S.cur=+b.dataset.i;save();showView('meeting');load();closeOverlays()};c.appendChild(b)}
+    b.dataset.i=i;b.setAttribute('aria-current',view==='meeting'&&i===S.cur);
+    const t=e.title||'Untitled Meeting',s=b.querySelector('.nm');if(s.textContent!==t)s.textContent=t;
+    b.querySelector('.warn').classList.toggle('hide',!check(e))});
+  $('rolesNav').setAttribute('aria-current',view==='roles');
+  $('roleCount').textContent=S.roles.length||''}
+function showView(v){view=v;
+  $('meetingView').classList.toggle('hide',v!=='meeting');$('rolesView').classList.toggle('hide',v!=='roles');
+  $('main').scrollTop=0;chips();render();if(v==='meeting')requestAnimationFrame(syncSegs)}
+$('rolesNav').onclick=()=>{showView('roles');closeOverlays()};
 
 function when(e){
   const sd=pd(e.sDate);const ds=x=>x.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-  if(e.allDay){if(e.eDate===e.sDate)return ds(sd)+' · all day';return ds(sd)+' – '+ds(pd(e.eDate))+' · all day'}
+  if(e.allDay){if(e.eDate===e.sDate)return ds(sd)+' · All-day';return ds(sd)+' – '+ds(pd(e.eDate))+' · All-day'}
   const t=s=>{const [h,mi]=s.split(':').map(Number);return new Date(2000,0,1,h,mi).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
-  const z=e.tz==='FLOAT'?'floating':e.tz.replace(/_/g,' ');
+  const z=e.tz==='FLOAT'?'Floating':e.tz===HOME?'Toronto':e.tz.replace(/_/g,' ');
   return (e.eDate===e.sDate?`${ds(sd)} · ${t(e.sTime)} – ${t(e.eTime)}`:`${ds(sd)} ${t(e.sTime)} – ${e.eDate} ${t(e.eTime)}`)+` · ${z}`}
 
 let cache='';
 function render(){const e=S.ev[S.cur];$('err').textContent=check(e);
+  $('tbTitle').textContent=view==='roles'?'Roles':(e.title.trim()||'Untitled Meeting');
+  const iv=+e.interval||1;$('unit').textContent=e.freq?FQn[e.freq]+(iv>1?'s':''):'';
   if(e.sDate){const sd=pd(e.sDate);$('pMon').textContent=sd.toLocaleDateString(undefined,{month:'short'});$('pDay').textContent=sd.getDate();$('pWk').textContent=sd.toLocaleDateString(undefined,{weekday:'short'})}
-  $('pTitle').textContent=e.title.trim()||'Untitled meeting';
+  $('pTitle').textContent=e.title.trim()||'Untitled Meeting';
   $('pWhen').textContent=e.sDate&&(e.allDay||e.sTime&&e.eTime)?when(e):'';
   $('pWhere').textContent=e.location.trim();
   const tags=[];if(e.freq)tags.push(repText(e));
-  if(e.alarm!=='')tags.push('Reminder: '+$('alarm').selectedOptions[0].text.toLowerCase());
+  if(e.alarm!=='')tags.push('Alert: '+$('alarm').selectedOptions[0].text.toLowerCase());
   if(e.status!=='CONFIRMED')tags.push(e.status[0]+e.status.slice(1).toLowerCase());
   if(e.transp==='TRANSPARENT')tags.push('Shows as free');
   $('pTags').textContent='';
-  e.aud.forEach(a=>{const s=document.createElement('span');s.className='aud';s.textContent='For: '+audName(a);$('pTags').appendChild(s)});
+  e.aud.forEach(a=>{const s=document.createElement('span');s.className='aud';s.textContent=audName(a);$('pTags').appendChild(s)});
   tags.forEach(t=>{const s=document.createElement('span');s.textContent=t;$('pTags').appendChild(s)});
   cache=build();
   const ok=S.ev.filter(x=>!check(x)).length;
-  $('cTitle').textContent=`iCalendar preview · ${ok} of ${S.ev.length} meeting${S.ev.length>1?'s':''}`;
-  $('cSize').textContent=enc.encode(cache).length+' bytes';
+  $('cTitle').textContent=`Calendar File · ${ok} of ${S.ev.length}`;
+  $('cSize').textContent=(enc.encode(cache).length/1024).toFixed(1)+' KB';
   $('out').innerHTML=cache.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/^([A-Z-]+)(?=[;:])/gm,'<span class="k">$1</span>');
   $('dl').disabled=!ok;$('pub').disabled=!S.known}
 
@@ -403,31 +502,36 @@ function changed(){if(!S.draft){S.draft=true;note()}}
 
 // role editor
 function roleList(){const box=$('roleList');box.textContent='';
-  S.roles.forEach((r,i)=>{const row=document.createElement('div');row.className='role';
+  S.roles.forEach((r,i)=>{const card=document.createElement('div');card.className='role-card';
     const used=S.ev.filter(e=>e.aud.includes(r.id)).length;
-    row.innerHTML=`<input type="text" maxlength="120" aria-label="Role name"><label class="tog"><input type="checkbox" data-k="leader"> Leader</label><label class="tog"><input type="checkbox" data-k="show"> On sign-up form</label><button type="button" class="btn warn">Remove</button><small></small>`;
-    const [name,lead,show]=row.querySelectorAll('input');
+    card.innerHTML=`<div class="group">
+      <div class="row"><input type="text" class="plain role-name" maxlength="120" aria-label="Role name"><button type="button" class="btn destructive"><svg class="ic sm"><use href="#i-trash"/></svg><span>Delete</span></button></div>
+      <label class="row"><span class="grow">Leader</span><input type="checkbox" class="switch" data-k="leader"></label>
+      <label class="row"><span class="grow">On Sign-Up Form</span><input type="checkbox" class="switch" data-k="show"></label>
+    </div><p class="role-note"></p>`;
+    const [name,lead,show]=card.querySelectorAll('input');
     name.value=r.label;lead.checked=r.leader;show.checked=!r.hidden;
-    const info=()=>row.querySelector('small').textContent=`In calendar links as “${r.id}” · ${used} meeting${used===1?'':'s'}`+(r.leader?' · also gets “All leaders” meetings':'')+(r.hidden?' · not on the sign-up form':'');
+    const info=()=>card.querySelector('.role-note').textContent=`Link ID “${r.id}” · ${used} meeting${used===1?'':'s'}`+(r.leader?' · also gets All Leaders meetings':'');
     info();
     name.oninput=()=>{r.label=name.value;rolesChanged()};
     name.onblur=()=>{if(!r.label.trim()){r.label=r.id;name.value=r.id;rolesChanged()}};
     lead.onchange=()=>{r.leader=lead.checked;info();rolesChanged()};
     show.onchange=()=>{r.hidden=!show.checked;info();rolesChanged()};
-    row.querySelector('button').onclick=ev=>{const b=ev.currentTarget;
-      if(used&&!b.dataset.sure){b.dataset.sure=1;b.textContent=`Remove from ${used} meeting${used===1?'':'s'}?`;setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove'},4000);return}
+    const del=card.querySelector('button'),lbl=del.querySelector('span');
+    del.onclick=()=>{
+      if(used&&!del.dataset.sure){del.dataset.sure=1;lbl.textContent=`Remove from ${used} meeting${used===1?'':'s'}?`;setTimeout(()=>{delete del.dataset.sure;lbl.textContent='Delete'},4000);return}
       S.roles.splice(i,1);S.ev.forEach(e=>e.aud=e.aud.filter(a=>a!==r.id));
-      rolesChanged(true);msg(`Removed the role “${r.label}”. Publish to make it live.`)};
-    box.appendChild(row)})}
+      rolesChanged(true);msg(`Deleted “${r.label}”. Publish to make it live.`)};
+    box.appendChild(card)})}
 // full: redraw the role list too (only when a role is added or removed, so focus stays put)
 function rolesChanged(full){changed();const e=S.ev[S.cur];pills('aud',AUD());setP('aud',e.aud);if(full)roleList();chips();render();save()}
 $('addRole').onsubmit=ev=>{ev.preventDefault();
   const label=$('newRole').value.trim();if(!label){$('newRole').focus();return}
-  if(S.roles.some(r=>r.label.trim().toLowerCase()===label.toLowerCase())){msg(`There is already a role called “${label}”.`,true);return}
+  if(S.roles.some(r=>r.label.trim().toLowerCase()===label.toLowerCase())){msg(`There’s already a role called “${label}”.`,true);return}
   let id=slug(label),n=2;const taken=x=>FIXED.some(f=>f[0]===x)||S.roles.some(r=>r.id===x)||x==='emerging-pastors';
   while(taken(id))id=slug(label)+'-'+n++;
   S.roles.push({id,label,leader:false,hidden:false});$('newRole').value='';
-  rolesChanged(true);msg(`Added “${label}”. Tick it on any meeting, then publish.`);$('newRole').focus()};
+  rolesChanged(true);msg(`Added “${label}”.`);$('newRole').focus()};
 $('f').addEventListener('input',ev=>{
   const id=ev.target.id;
   if(id==='sDate'&&$('eDate').value<$('sDate').value)$('eDate').value=$('sDate').value;
@@ -438,24 +542,29 @@ $('f').addEventListener('input',ev=>{
   if(id==='freq'||id==='mMode'||id==='sDate'||ev.target.closest('#wDays,#mWeeks,#mDays'))$('hint').textContent=align(e);
   vis();chips();render();save()});
 $('f').addEventListener('change',ev=>{read();vis();chips();render();save();if(ev.target.closest('#aud'))roleList()});
-$('del').onclick=()=>{if(S.ev.length<2)return;const t=S.ev[S.cur].title||'Untitled meeting';S.ev.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);S.draft=true;save();load();msg(`Removed “${t}”. Publish to make it live.`)};
-$('reset').onclick=()=>{if(S.draft&&!$('reset').dataset.sure){$('reset').dataset.sure=1;$('reset').textContent='Click again to discard your changes';setTimeout(()=>{delete $('reset').dataset.sure;$('reset').textContent='Discard changes & reload live calendar'},4000);return}
-  delete $('reset').dataset.sure;$('reset').textContent='Discard changes & reload live calendar';loadLive().then(()=>S.known&&msg('Reloaded the live calendar.'))};
+$('newMeeting').onclick=()=>{S.ev.push(blank());S.cur=S.ev.length-1;S.draft=true;save();showView('meeting');load();closeOverlays();$('title').focus()};
+$('del').onclick=()=>{if(S.ev.length<2)return;const t=S.ev[S.cur].title||'Untitled Meeting';S.ev.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);S.draft=true;save();load();msg(`Deleted “${t}”. Publish to make it live.`)};
+$('reset').onclick=()=>{const b=$('reset'),l=$('resetLabel');
+  if(S.draft&&!b.dataset.sure){b.dataset.sure=1;l.textContent='Discard Changes?';b.classList.add('destructive');
+    setTimeout(()=>{delete b.dataset.sure;l.textContent='Revert';b.classList.remove('destructive')},4000);return}
+  delete b.dataset.sure;l.textContent='Revert';b.classList.remove('destructive');
+  loadLive().then(()=>S.known&&msg('Reloaded the live calendar.'))};
 
-let mt;function msg(t,bad){$('msg').textContent=t;$('msg').style.color=bad?'var(--red)':'';clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',6000)}
+let mt;function msg(t,bad){$('msgText').textContent=t;$('msg').classList.toggle('bad',!!bad);$('msg').classList.add('show');
+  clearTimeout(mt);mt=setTimeout(()=>$('msg').classList.remove('show'),bad?6000:3500)}
 $('dl').onclick=()=>{
   const u=URL.createObjectURL(new Blob([cache],{type:'text/calendar;charset=utf-8'}));
   const a=document.createElement('a');a.href=u;a.download='anfgc-calendar-backup.ics';document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(u),4000);msg('Saved a backup copy of the calendar.')};
+  setTimeout(()=>URL.revokeObjectURL(u),4000);msg('Backup downloaded.')};
 
 // publish: save every role and meeting, then delete what was removed here
 async function publish(){
   if(!S.known)return;
   const bad=S.ev.filter(check);
-  if(bad.length){msg(`Fix the meeting${bad.length>1?'s':''} marked ⚠ first: ${bad.map(e=>e.title||'Untitled meeting').join(', ')}.`,true);return}
+  if(bad.length){msg(`Fix ${bad.length>1?'these meetings':'this meeting'} first: ${bad.map(e=>e.title||'Untitled Meeting').join(', ')}.`,true);return}
   const roles=S.roles.map(roleToRow),meetings=S.ev.map(toRow).map(m=>({...m,updated_at:new Date().toISOString()}));
   const goneM=S.known.ev.filter(u=>!meetings.some(m=>m.uid===u)),goneR=S.known.roles.filter(id=>!roles.some(r=>r.id===id));
-  const b=$('pub');b.disabled=true;b.textContent='Publishing…';
+  const b=$('pub');b.disabled=true;$('pubLabel').textContent='Publishing…';
   try{
     for(const step of [
       ()=>roles.length&&db.from('roles').upsert(roles),
@@ -464,26 +573,39 @@ async function publish(){
       ()=>goneR.length&&db.from('roles').delete().in('id',goneR)]){
       const res=await step();if(res&&res.error)throw res.error}
     S.known={ev:meetings.map(m=>m.uid),roles:roles.map(r=>r.id)};S.draft=false;save();note();
-    msg('Published. Subscribers see the changes at their calendar’s next refresh.')}
+    msg('Published. Subscribers see changes at their next refresh.')}
   catch(e){console.error(e);
-    msg(e.code==='42501'?'Your account is not allowed to make changes. Ask to be added as a calendar admin.':'Could not publish: '+(e.message||'check your connection')+'. Nothing was lost; try again.',true)}
-  finally{b.textContent='Publish changes';b.disabled=!S.known}}
+    msg(e.code==='42501'?'This account can’t make changes. Ask to be added as an admin.':'Couldn’t publish: '+(e.message||'check your connection')+'. Nothing was lost.',true)}
+  finally{$('pubLabel').textContent='Publish';b.disabled=!S.known}}
 $('pub').onclick=publish;
+
+// window chrome: collapsible sidebar and inspector (overlays on smaller screens)
+const phone=matchMedia('(max-width: 760px)'),narrow=matchMedia('(max-width: 1180px)');
+function closeOverlays(){$('app').classList.remove('sb-open','in-open')}
+$('sbToggle').onclick=()=>{const w=$('app');if(phone.matches)w.classList.toggle('sb-open');else w.classList.toggle('sb-collapsed')};
+$('inToggle').onclick=()=>{const w=$('app');if(narrow.matches)w.classList.toggle('in-open');else w.classList.toggle('in-collapsed')};
+$('scrim').onclick=closeOverlays;
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeOverlays()});
+addEventListener('resize',()=>requestAnimationFrame(syncSegs));
+$('app').addEventListener('transitionend',ev=>{if(ev.target===$('app'))syncSegs()});
 
 // sign in: only accounts in the admins table may use this page
 const show=(id,on)=>$(id).classList.toggle('hide',!on);
-function signedOut(why){show('app',false);show('who',false);show('chips',false);show('login',true);$('lErr').textContent=why||''}
+function signedOut(why){show('app',false);show('loginWrap',true);$('lErr').textContent=why||'';$('lEmail').focus()}
 async function start(){
   const {data:{session}}=await db.auth.getSession();
   if(!session)return signedOut();
   const {data:ok,error}=await db.rpc('is_admin');
-  if(error||!ok){await db.auth.signOut();return signedOut(error?'Could not check your access. Please try again.':'This account is not a calendar admin.')}
-  $('whoEmail').textContent='Signed in as '+session.user.email;
-  show('login',false);show('who',true);show('chips',true);show('app',true);
+  if(error||!ok){await db.auth.signOut();return signedOut(error?'Couldn’t check your access. Try again.':'This account isn’t a calendar admin.')}
+  $('whoEmail').textContent=session.user.email;$('whoEmail').title=session.user.email;
+  show('loginWrap',false);show('app',true);
   if(S&&S.known&&Array.isArray(S.ev)&&S.ev.length&&Array.isArray(S.roles)){if(S.cur>=S.ev.length)S.cur=0;load()}else await loadLive()}
-$('login').onsubmit=async ev=>{ev.preventDefault();const b=$('lGo');b.disabled=true;$('lErr').textContent='';
+$('login').onsubmit=async ev=>{ev.preventDefault();const b=$('lGo');$('lErr').textContent='';
+  if(!$('lEmail').value.trim()||!$('lPass').value){$('lErr').textContent='Enter your email and password.';return}
+  b.disabled=true;b.textContent='Signing In…';
   const {error}=await db.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});
-  b.disabled=false;if(error){$('lErr').textContent=error.message==='Invalid login credentials'?'That email and password do not match.':error.message;return}
+  b.disabled=false;b.textContent='Sign In';
+  if(error){$('lErr').textContent=error.message==='Invalid login credentials'?'That email and password don’t match.':error.message;return}
   $('lPass').value='';start()};
 $('signOut').onclick=async()=>{await db.auth.signOut();localStorage.removeItem(KEY);S=null;signedOut()};
 start();
