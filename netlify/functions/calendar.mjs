@@ -1,85 +1,49 @@
-// Serves /calendar.ics?roles=a,b — the master event.ics filtered to the
-// meetings whose X-AUDIENCE matches the chosen roles.
+// Calendar feeds built from the Supabase roles and meetings tables.
+//   /calendar.ics?roles=a,b  – the meetings for those roles (what the sign-up page links to)
+//   /event.ics               – every meeting (the old single-file link, kept for early subscribers)
 //
-// The roles themselves are defined in event.ics (edited from /admin), one line each:
-//   X-ANFGC-ROLE;ID=<role>;LEADER=TRUE;HIDDEN=TRUE:<label>
-// LEADER: the role also gets "leaders" meetings. HIDDEN: not offered on the sign-up form.
-//
-// Audiences used in X-AUDIENCE:
-//   everyone  – every church member gets it
-//   leaders   – any leadership role gets it
-//   <role>    – only that role gets it
+// A meeting's audience holds role ids and/or:
+//   everyone  – every subscriber gets it
+//   leaders   – any role marked as a leader gets it
 
-// Old role names, kept so existing subscription URLs and events still work.
+import { SUPABASE_URL, SUPABASE_ANON_KEY, rest } from "../../lib/config.js";
+import { buildCalendar, meetingsFor } from "../../lib/ics.js";
+
+// Old role names, kept so existing subscription links still work.
 const ALIASES = { "emerging-pastors": "emerging-leaders" };
 const canon = (r) => ALIASES[r] || r;
 
-const ROLE_LINE = /^X-ANFGC-ROLE((?:;[^:]*)?):(.*)$/;
-const unesc = (s) => s.replace(/\\([\\;,nN])/g, (m, c) => (c === "n" || c === "N" ? "\n" : c));
-
-export function parseRoles(text) {
-  const roles = {};
-  for (const line of text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/)) {
-    const m = line.match(ROLE_LINE);
-    if (!m) continue;
-    const p = Object.fromEntries(
-      m[1].split(";").filter(Boolean).map((kv) => {
-        const i = kv.indexOf("=");
-        return [kv.slice(0, i).toUpperCase(), kv.slice(i + 1)];
-      }),
-    );
-    if (p.ID) roles[p.ID] = { name: unesc(m[2]), leader: p.LEADER === "TRUE" };
-  }
-  return roles;
-}
-
 export default async (req) => {
   const url = new URL(req.url);
+  const base = process.env.SUPABASE_URL || SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY;
 
-  const res = await fetch(new URL("/event.ics", url));
-  if (!res.ok) return new Response("Calendar unavailable", { status: 502 });
-  const text = await res.text();
-  const ROLES = parseRoles(text);
-
-  const roles = (url.searchParams.get("roles") || "")
-    .split(",")
-    .map((r) => canon(r.trim()))
-    .filter((r, i, all) => r in ROLES && all.indexOf(r) === i);
-
-  const audiences = new Set(["everyone", ...roles]);
-  if (roles.some((r) => ROLES[r].leader)) audiences.add("leaders");
-
-  const out = [];
-  let event = null;
-  let skipping = false;
-  for (const line of text.split(/\r?\n/)) {
-    // role definitions are for this site only; leave them out of the feed
-    if (skipping && /^[ \t]/.test(line)) continue;
-    skipping = line.startsWith("X-ANFGC-ROLE");
-    if (skipping) continue;
-
-    if (line === "BEGIN:VEVENT") {
-      event = [line];
-    } else if (event) {
-      event.push(line);
-      if (line === "END:VEVENT") {
-        const tag = event.find((l) => l.startsWith("X-AUDIENCE:"));
-        const audience = tag ? tag.slice("X-AUDIENCE:".length).split(",").map((a) => canon(a.trim())) : [];
-        if (audience.some((a) => audiences.has(a))) out.push(...event);
-        event = null;
-      }
-    } else if (line.startsWith("X-WR-CALNAME:")) {
-      // calendar name uses the role labels without their bracketed notes
-      const label = roles.length
-        ? roles.map((r) => ROLES[r].name.replace(/\s*\([^)]*\)/g, "").trim()).join(" / ")
-        : "Church Members";
-      out.push(`X-WR-CALNAME:ANFGC Ottawa – ${label.replace(/\\/g, "\\\\").replace(/[,;]/g, "\\$&")}`);
-    } else if (line !== "" || out.length === 0) {
-      out.push(line);
-    }
+  let roles, meetings;
+  try {
+    [roles, meetings] = await Promise.all([
+      rest("roles", "order=sort", base, key),
+      rest("meetings", "order=sort", base, key),
+    ]);
+  } catch (e) {
+    console.error(e);
+    return new Response("Calendar unavailable", { status: 502 });
   }
 
-  return new Response(out.join("\r\n") + "\r\n", {
+  let name = "ANFGC Ottawa Leadership";
+  if (url.pathname !== "/event.ics") {
+    const byId = Object.fromEntries(roles.map((r) => [r.id, r]));
+    const chosen = (url.searchParams.get("roles") || "")
+      .split(",")
+      .map((r) => canon(r.trim()))
+      .filter((r, i, all) => r in byId && all.indexOf(r) === i);
+    meetings = meetingsFor(meetings, roles, chosen);
+    // calendar name uses the role labels without their bracketed notes
+    name = "ANFGC Ottawa – " + (chosen.length
+      ? chosen.map((r) => byId[r].label.replace(/\s*\([^)]*\)/g, "").trim()).join(" / ")
+      : "Church Members");
+  }
+
+  return new Response(buildCalendar(meetings, { name }), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Cache-Control": "public, max-age=300",
@@ -87,4 +51,4 @@ export default async (req) => {
   });
 };
 
-export const config = { path: "/calendar.ics" };
+export const config = { path: ["/calendar.ics", "/event.ics"] };

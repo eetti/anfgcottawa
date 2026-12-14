@@ -15,34 +15,25 @@
 </form>
 <div id="sub" class="hide"><p id="who"></p>
 <a class="btn" id="apple" href="#">Subscribe with Apple Calendar</a><a class="btn" id="google" href="#" target="_blank" rel="noopener">Subscribe with Google Calendar</a><a class="btn" href="https://outlook.live.com/calendar/" target="_blank" rel="noopener">Open Outlook Calendar</a><button id="copy">Copy my calendar URL</button><small>In Outlook, choose Add calendar → Subscribe from web and paste the URL below. Use subscription rather than importing a file.</small><p><small id="url"></small></p><p role="status" id="status"></p></div></main>
-<script>
-// Roles come from event.ics (X-ANFGC-ROLE lines), which the admin page edits.
+<script type="module">
+// Roles and meetings come from Supabase (edited on /admin).
+import {SUPABASE_URL,SUPABASE_ANON_KEY,SIGNUP_SHEET_URL,rest} from '/lib/config.js';
+import {meetingsFor} from '/lib/ics.js';
 const ALIAS={'emerging-pastors':'emerging-leaders'},canon=r=>ALIAS[r]||r;
-const unesc=s=>s.replace(/\\([\\;,nN])/g,(m,c)=>c==='n'||c==='N'?'\n':c);
-let LEADER=[],boxes=[];
+let ROLES=[],MEETINGS=[],boxes=[];
 const pre=(new URLSearchParams(location.search).get('roles')||'').split(',').map(canon);
-let events=[];
-fetch('/event.ics').then(r=>r.text()).then(t=>{
-  t=t.replace(/\r?\n[ \t]/g,'');
+Promise.all([rest('roles','order=sort'),rest('meetings','select=title,audience&order=sort')]).then(([roles,meetings])=>{
+  ROLES=roles;MEETINGS=meetings;
   const fs=document.getElementById('roles');document.getElementById('rolesLoading').remove();
-  for(const m of t.matchAll(/^X-ANFGC-ROLE((?:;[^:\r\n]*)?):(.*)$/gm)){
-    const p=Object.fromEntries(m[1].split(';').filter(Boolean).map(kv=>[kv.split('=')[0].toUpperCase(),kv.slice(kv.indexOf('=')+1)]));
-    if(!p.ID)continue;
-    if(p.LEADER==='TRUE')LEADER.push(p.ID);
-    if(p.HIDDEN==='TRUE')continue;
+  for(const r of roles.filter(r=>r.show_on_form)){
     const l=document.createElement('label'),b=document.createElement('input');
-    b.type='checkbox';b.value=p.ID;b.checked=pre.includes(p.ID);b.onchange=update;
-    l.append(b,' '+unesc(m[2].trim()));fs.appendChild(l);boxes.push(b);
+    b.type='checkbox';b.value=r.id;b.checked=pre.includes(r.id);b.onchange=update;
+    l.append(b,' '+r.label);fs.appendChild(l);boxes.push(b);
   }
-  events=t.split('BEGIN:VEVENT').slice(1).map(e=>({
-    name:(e.match(/^SUMMARY:(.*)$/m)||[,''])[1].replace(/\\,/g,',').trim(),
-    aud:(e.match(/^X-AUDIENCE:(.*)$/m)||[,''])[1].trim().split(',').map(a=>canon(a.trim()))}));
   update();
-});
+}).catch(()=>{document.getElementById('rolesLoading').innerHTML='<small class="err">Could not load the roles. Please refresh the page.</small>'});
 function update(){
   const roles=boxes.filter(b=>b.checked).map(b=>b.value);
-  const aud=new Set(['everyone',...roles]);
-  if(roles.some(r=>LEADER.includes(r)))aud.add('leaders');
   const ok=roles.length>0;
   const url=location.origin+'/calendar.ics?roles='+roles.join(',');
   const webcal=url.replace(/^https?:/,'webcal:');
@@ -55,13 +46,21 @@ function update(){
   document.getElementById('join').disabled=!ok;
   const list=document.getElementById('meetings');
   list.innerHTML='';
-  const mine=ok?events.filter(e=>e.aud.some(a=>aud.has(a))):[];
+  const mine=ok?meetingsFor(MEETINGS,ROLES,roles):[];
   if(!mine.length){list.innerHTML='<li><small>Select a role above.</small></li>';return}
-  mine.forEach(e=>{const li=document.createElement('li');li.textContent=e.name;list.appendChild(li)});
+  mine.forEach(e=>{const li=document.createElement('li');li.textContent=e.title;list.appendChild(li)});
   history.replaceState(null,'','?roles='+roles.join(','));
 }
-// sign-up: each one is added as a row to the Google Sheet by its Apps Script web app
-const SIGNUP_URL='https://script.google.com/macros/s/AKfycby8C8wlb2ucgkypsEACXAxFiCbyVFV4VlAy9kDwIUclpj6Ckvu3I2PXbZ8BKChl9mU/exec';
+// sign-up: saved to the Supabase signups table, and copied to the Google Sheet
+async function saveSignup(name,ministry,roles){
+  const r=await fetch(SUPABASE_URL+'/rest/v1/signups',{method:'POST',
+    headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},
+    body:JSON.stringify({name,ministry,roles:roles.split(',').filter(Boolean)})});
+  if(!r.ok)throw new Error('supabase '+r.status)}
+async function copyToSheet(form){
+  if(!SIGNUP_SHEET_URL)return;
+  const r=await fetch(SIGNUP_SHEET_URL,{method:'POST',body:new URLSearchParams(new FormData(form))});
+  if(!(await r.json()).ok)throw new Error('sheet')}
 const KEY='anfgc-signup';
 function showSub(d){document.getElementById('signup').classList.add('hide');document.getElementById('sub').classList.remove('hide');
   const who=document.getElementById('who');who.textContent='Signed up as '+d.name+' ('+d.ministry+'). ';
@@ -73,8 +72,12 @@ document.getElementById('signup').onsubmit=async ev=>{ev.preventDefault();
   if(!name||!ministry){err.textContent='Please enter your name and ministry.';return}
   if(!roles){err.textContent='Please choose at least one role above.';return}
   btn.disabled=true;btn.textContent='Signing up…';
-  try{const r=await fetch(SIGNUP_URL,{method:'POST',body:new URLSearchParams(new FormData(f))});
-    const res=await r.json();if(!res.ok)throw 0;
+  try{
+    // bots fill the hidden field: pretend it worked and save nothing
+    if(!f.elements['bot-field'].value){
+      const [db,sheet]=await Promise.allSettled([saveSignup(name,ministry,roles),copyToSheet(f)]);
+      if(db.status==='rejected')console.error(db.reason);if(sheet.status==='rejected')console.error(sheet.reason);
+      if(db.status==='rejected'&&sheet.status==='rejected')throw 0}
     const d={name,ministry};try{localStorage.setItem(KEY,JSON.stringify(d))}catch{}showSub(d)}
   catch{err.textContent='Could not sign you up. Please check your connection and try again.'}
   finally{btn.textContent='Sign up & get my calendar';btn.disabled=!document.getElementById('rolesField').value}};
