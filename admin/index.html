@@ -79,6 +79,12 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
 
 /* roles view */
 .role-card + .role-card { margin-top: 16px; }
+.role-card { position: relative; }
+.role-card.lift { z-index: 2; transition: box-shadow 200ms var(--spring); }
+.role-card.lift .group { box-shadow: var(--shadow); }
+.role-card.shift { transition: transform 240ms var(--spring); }
+.grip { cursor: grab; touch-action: none; color: var(--label-3); }
+.grip:active, .role-card.lift .grip { cursor: grabbing; color: var(--label-2); }
 .role-name { font-weight: 600; font-size: 15px; }
 .role-note { margin: 6px 16px 0; font-size: 12px; color: var(--label-2); }
 .add-role { margin-top: 24px; }
@@ -148,6 +154,7 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
   <symbol id="i-revert" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 12.5h9L17.5 7"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4.5l8.5 15h-17z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></symbol>
   <symbol id="i-signout" viewBox="0 0 24 24"><path d="M14 4.5H7.5A2.5 2.5 0 0 0 5 7v10a2.5 2.5 0 0 0 2.5 2.5H14"/><path d="M10.5 12H20M16.5 8.5L20 12l-3.5 3.5"/></symbol>
 </svg>
 
@@ -256,7 +263,7 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
     <!-- roles -->
     <div class="content hide" id="rolesView">
       <div class="content-inner">
-        <p class="footnote" style="margin:0 16px 16px">The groups people choose when they subscribe. A meeting can be for any number of them.</p>
+        <p class="footnote" style="margin:0 16px 16px">The groups people choose when they subscribe. A meeting can be for any number of them. Drag <svg class="ic sm" style="vertical-align:-3px"><use href="#i-grip"/></svg> to change the order people see.</p>
         <div id="roleList"></div>
         <form class="group add-role" id="addRole">
           <div class="row"><input id="newRole" class="plain" maxlength="120" placeholder="New Role" aria-label="New role name"><button type="submit" class="btn plain-btn"><svg class="ic"><use href="#i-plus"/></svg>Add Role</button></div>
@@ -505,7 +512,7 @@ function roleList(){const box=$('roleList');box.textContent='';
   S.roles.forEach((r,i)=>{const card=document.createElement('div');card.className='role-card';
     const used=S.ev.filter(e=>e.aud.includes(r.id)).length;
     card.innerHTML=`<div class="group">
-      <div class="row"><input type="text" class="plain role-name" maxlength="120" aria-label="Role name"><button type="button" class="btn destructive"><svg class="ic sm"><use href="#i-trash"/></svg><span>Delete</span></button></div>
+      <div class="row"><input type="text" class="plain role-name" maxlength="120" aria-label="Role name"><button type="button" class="btn destructive"><svg class="ic sm"><use href="#i-trash"/></svg><span>Delete</span></button><button type="button" class="btn icon-btn grip" title="Drag to reorder, or use the arrow keys"><svg class="ic"><use href="#i-grip"/></svg></button></div>
       <label class="row"><span class="grow">Leader</span><input type="checkbox" class="switch" data-k="leader"></label>
       <label class="row"><span class="grow">On Sign-Up Form</span><input type="checkbox" class="switch" data-k="show"></label>
     </div><p class="role-note"></p>`;
@@ -517,12 +524,40 @@ function roleList(){const box=$('roleList');box.textContent='';
     name.onblur=()=>{if(!r.label.trim()){r.label=r.id;name.value=r.id;rolesChanged()}};
     lead.onchange=()=>{r.leader=lead.checked;info();rolesChanged()};
     show.onchange=()=>{r.hidden=!show.checked;info();rolesChanged()};
-    const del=card.querySelector('button'),lbl=del.querySelector('span');
+    const grip=card.querySelector('.grip');grip.setAttribute('aria-label',`Reorder ${r.label}, position ${i+1} of ${S.roles.length}`);
+    grip.onkeydown=ev=>{const to={ArrowUp:i-1,ArrowDown:i+1,Home:0,End:S.roles.length-1}[ev.key];
+      if(to===undefined)return;ev.preventDefault();moveRole(i,to,true)};
+    grip.onpointerdown=ev=>dragRole(ev,card,i);
+    const del=card.querySelector('.destructive'),lbl=del.querySelector('span');
     del.onclick=()=>{
       if(used&&!del.dataset.sure){del.dataset.sure=1;lbl.textContent=`Remove from ${used} meeting${used===1?'':'s'}?`;setTimeout(()=>{delete del.dataset.sure;lbl.textContent='Delete'},4000);return}
       S.roles.splice(i,1);S.ev.forEach(e=>e.aud=e.aud.filter(a=>a!==r.id));
       rolesChanged(true);msg(`Deleted “${r.label}”. Publish to make it live.`)};
     box.appendChild(card)})}
+// reorder: the order here is the order on the sign-up form and in "Who It's For"
+function moveRole(from,to,keyboard){
+  to=Math.max(0,Math.min(S.roles.length-1,to));if(to===from)return;
+  const [r]=S.roles.splice(from,1);S.roles.splice(to,0,r);rolesChanged(true);
+  if(keyboard){$('roleList').children[to].querySelector('.grip').focus();msg(`Moved “${r.label}” to position ${to+1}.`)}}
+function dragRole(ev,card,from){
+  if(ev.button>0)return;ev.preventDefault();
+  const cards=[...$('roleList').children],y0=ev.clientY;
+  const mids=cards.map(c=>{const b=c.getBoundingClientRect();return b.top+b.height/2});
+  const step=card.getBoundingClientRect().height+16;
+  let to=from,moved=false;
+  card.setPointerCapture(ev.pointerId);card.classList.add('lift');
+  cards.forEach(c=>c!==card&&c.classList.add('shift'));
+  const move=e=>{const dy=e.clientY-y0;if(Math.abs(dy)>3)moved=true;
+    card.style.transform=`translateY(${dy}px)`;
+    const mid=mids[from]+dy;to=from;
+    cards.forEach((c,j)=>{let sh=0;
+      if(j>from&&mid>mids[j]){sh=-step;to=Math.max(to,j)}
+      else if(j<from&&mid<mids[j]){sh=step;to=Math.min(to,j)}
+      if(c!==card)c.style.transform=sh?`translateY(${sh}px)`:''})};
+  const end=()=>{card.removeEventListener('pointermove',move);card.removeEventListener('pointerup',end);card.removeEventListener('pointercancel',end);
+    cards.forEach(c=>{c.style.transform='';c.classList.remove('shift','lift')});
+    if(moved&&to!==from)moveRole(from,to)};
+  card.addEventListener('pointermove',move);card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end)}
 // full: redraw the role list too (only when a role is added or removed, so focus stays put)
 function rolesChanged(full){changed();const e=S.ev[S.cur];pills('aud',AUD());setP('aud',e.aud);if(full)roleList();chips();render();save()}
 $('addRole').onsubmit=ev=>{ev.preventDefault();
