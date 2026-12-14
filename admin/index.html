@@ -19,7 +19,8 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
 .signin-card { width: min(100%, 380px); padding: 32px 24px 24px; border-radius: 20px; text-align: center;
   background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--hairline); box-shadow: var(--shadow); }
-.signin-card .appicon { --t: 64px; margin: 0 auto 16px; }
+.signin-card .brand-banner { margin: -32px -24px 24px; border-radius: 20px 20px 0 0; justify-content: center; padding: 24px; }
+.signin-card .brand-banner img { width: min(100%, 280px); }
 .signin-card p.footnote { margin: 4px 0 24px; }
 .signin-card .group { text-align: left; }
 .signin-card .err { text-align: left; }
@@ -34,9 +35,9 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
 
 .sidebar { display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--hairline);
   background: var(--sidebar); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); }
-.sb-top { display: flex; align-items: center; gap: 10px; padding: 16px 16px 12px; min-width: 260px; }
-.sb-top .appicon { --t: 30px; }
-.sb-top b { display: block; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+.sb-top { padding: 12px 10px 4px; min-width: 260px; }
+.sb-top .brand-banner { flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: 12px; }
+.sb-top .brand-banner img { width: 100%; }
 .sb-nav { flex: 1; overflow-y: auto; padding: 4px 10px 12px; min-width: 260px; }
 .sb-label { font-size: 11px; font-weight: 600; letter-spacing: 0.01em; text-transform: uppercase; color: var(--label-3); margin: 16px 8px 4px; }
 .sb-item { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px; margin: 1px 0;
@@ -161,7 +162,7 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
 <!-- sign in -->
 <div class="signin hide" id="loginWrap">
   <form class="signin-card" id="login" novalidate>
-    <div class="appicon" role="img" aria-label="ANFGC emblem"></div>
+    <div class="brand-banner"><img src="/logo.png" alt="ANFGC – All Nations Full Gospel Church, Ottawa, Canada" width="868" height="323"></div>
     <h1 class="title-2">Calendar Admin</h1>
     <p class="footnote">Sign in with your admin account.</p>
     <div class="group">
@@ -176,7 +177,7 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
 <!-- app window -->
 <div class="window hide" id="app">
   <aside class="sidebar" id="sidebar" aria-label="Sidebar">
-    <div class="sb-top"><div class="appicon" role="img" aria-label="ANFGC emblem"></div><div><b>Calendar</b><span class="caption">ANFGC Ottawa</span></div></div>
+    <div class="sb-top"><div class="brand-banner"><img src="/logo.png" alt="ANFGC – All Nations Full Gospel Church, Ottawa, Canada" width="868" height="323"><span class="tag">Calendar Admin</span></div></div>
     <nav class="sb-nav">
       <button type="button" class="sb-item" id="rolesNav"><svg class="ic"><use href="#i-people"/></svg><span class="nm">Roles</span><span class="sb-count num" id="roleCount"></span></button>
       <p class="sb-label">Meetings</p>
