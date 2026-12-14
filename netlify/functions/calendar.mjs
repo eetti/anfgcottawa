@@ -1,27 +1,46 @@
 // Serves /calendar.ics?roles=a,b — the master event.ics filtered to the
 // meetings whose X-AUDIENCE matches the chosen roles.
 //
-// Audiences used in event.ics:
+// The roles themselves are defined in event.ics (edited from /admin), one line each:
+//   X-ANFGC-ROLE;ID=<role>;LEADER=TRUE;HIDDEN=TRUE:<label>
+// LEADER: the role also gets "leaders" meetings. HIDDEN: not offered on the sign-up form.
+//
+// Audiences used in X-AUDIENCE:
 //   everyone  – every church member gets it
 //   leaders   – any leadership role gets it
 //   <role>    – only that role gets it
 
-export const ROLES = {
-  pastors: { name: "Pastors", leader: true },
-  "ministry-heads": { name: "Ministry Heads, Directors & Shadows", leader: true },
-  "emerging-leaders": { name: "Emerging Leaders", leader: true },
-  "cell-leaders": { name: "Cell Leaders", leader: true },
-  workers: { name: "Ministry Workers", leader: false },
-  members: { name: "Church Members", leader: false },
-};
-
 // Old role names, kept so existing subscription URLs and events still work.
-// Emerging pastors are now part of the emerging leaders group.
 const ALIASES = { "emerging-pastors": "emerging-leaders" };
 const canon = (r) => ALIASES[r] || r;
 
+const ROLE_LINE = /^X-ANFGC-ROLE((?:;[^:]*)?):(.*)$/;
+const unesc = (s) => s.replace(/\\([\\;,nN])/g, (m, c) => (c === "n" || c === "N" ? "\n" : c));
+
+export function parseRoles(text) {
+  const roles = {};
+  for (const line of text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/)) {
+    const m = line.match(ROLE_LINE);
+    if (!m) continue;
+    const p = Object.fromEntries(
+      m[1].split(";").filter(Boolean).map((kv) => {
+        const i = kv.indexOf("=");
+        return [kv.slice(0, i).toUpperCase(), kv.slice(i + 1)];
+      }),
+    );
+    if (p.ID) roles[p.ID] = { name: unesc(m[2]), leader: p.LEADER === "TRUE" };
+  }
+  return roles;
+}
+
 export default async (req) => {
   const url = new URL(req.url);
+
+  const res = await fetch(new URL("/event.ics", url));
+  if (!res.ok) return new Response("Calendar unavailable", { status: 502 });
+  const text = await res.text();
+  const ROLES = parseRoles(text);
+
   const roles = (url.searchParams.get("roles") || "")
     .split(",")
     .map((r) => canon(r.trim()))
@@ -30,13 +49,15 @@ export default async (req) => {
   const audiences = new Set(["everyone", ...roles]);
   if (roles.some((r) => ROLES[r].leader)) audiences.add("leaders");
 
-  const res = await fetch(new URL("/event.ics", url));
-  if (!res.ok) return new Response("Calendar unavailable", { status: 502 });
-  const lines = (await res.text()).split(/\r?\n/);
-
   const out = [];
   let event = null;
-  for (const line of lines) {
+  let skipping = false;
+  for (const line of text.split(/\r?\n/)) {
+    // role definitions are for this site only; leave them out of the feed
+    if (skipping && /^[ \t]/.test(line)) continue;
+    skipping = line.startsWith("X-ANFGC-ROLE");
+    if (skipping) continue;
+
     if (line === "BEGIN:VEVENT") {
       event = [line];
     } else if (event) {
@@ -48,8 +69,11 @@ export default async (req) => {
         event = null;
       }
     } else if (line.startsWith("X-WR-CALNAME:")) {
-      const label = roles.length ? roles.map((r) => ROLES[r].name).join(" / ") : "Church Members";
-      out.push(`X-WR-CALNAME:ANFGC Ottawa – ${label.replace(/,/g, "\\,")}`);
+      // calendar name uses the role labels without their bracketed notes
+      const label = roles.length
+        ? roles.map((r) => ROLES[r].name.replace(/\s*\([^)]*\)/g, "").trim()).join(" / ")
+        : "Church Members";
+      out.push(`X-WR-CALNAME:ANFGC Ottawa – ${label.replace(/\\/g, "\\\\").replace(/[,;]/g, "\\$&")}`);
     } else if (line !== "" || out.length === 0) {
       out.push(line);
     }
