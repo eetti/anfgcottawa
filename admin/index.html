@@ -32,6 +32,9 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
 .window.sb-collapsed { --sbw: 0px; }
 .window.sb-collapsed .sidebar { border-right: 0; }
 .window.in-collapsed { --inw: 0px; }
+/* a collapsed column is skipped by Tab and screen readers, once it has finished closing */
+.sidebar, .inspector { transition: visibility 0s linear 260ms; }
+.window.sb-collapsed .sidebar, .window.in-collapsed .inspector { visibility: hidden; }
 
 .sidebar { display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--hairline);
   background: var(--sidebar); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); }
@@ -130,6 +133,9 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
 .inspector > * { min-width: 296px; }
 .in-body { padding: 16px; display: grid; gap: 16px; }
 .in-body .section-label { margin: 8px 0 0 4px; }
+.in-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.in-head .section-label { margin: 0 0 0 4px; }
+#inClose { display: none; }
 .event { display: grid; grid-template-columns: 64px minmax(0, 1fr); background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; }
 .ev-date { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 4px; border-right: 1px solid var(--hairline); }
 .ev-date span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; color: var(--accent); }
@@ -160,17 +166,21 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
   .window { grid-template-columns: var(--sbw) minmax(0, 1fr); }
   .inspector { position: fixed; z-index: 20; top: 8px; right: 8px; bottom: 8px; width: 320px; border: 1px solid var(--hairline); border-radius: 16px;
     background: var(--glass-strong); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--shadow);
-    transform: translateX(calc(100% + 16px)); transition: transform 280ms var(--spring); }
-  .window.in-open .inspector { transform: none; }
+    transform: translateX(calc(100% + 16px)); visibility: hidden; transition: transform 280ms var(--spring), visibility 0s linear 280ms; }
+  .window.in-open .inspector { transform: none; visibility: visible; transition: transform 280ms var(--spring); }
+  .window.in-open .scrim { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(0, 0, 0, 0.12); }
+  #inClose { display: inline-flex; }
 }
 /* phones: the sidebar slides in */
 @media (max-width: 760px) {
   .window, .window.sb-collapsed { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: fixed; z-index: 30; top: 0; left: 0; bottom: 0; width: 280px; box-shadow: var(--shadow);
-    background: var(--glass-strong); transform: translateX(-100%); transition: transform 280ms var(--spring); }
-  .window.sb-open .sidebar { transform: none; }
+    background: var(--glass-strong); transform: translateX(-100%); visibility: hidden; transition: transform 280ms var(--spring), visibility 0s linear 280ms; }
+  .window.sb-open .sidebar { transform: none; visibility: visible; transition: transform 280ms var(--spring); }
   .window.sb-open .scrim, .window.in-open .scrim { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(0, 0, 0, 0.2); }
-  .inspector { left: 8px; width: auto; }
+  .inspector { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: min(85dvh, 640px); border-width: 1px 0 0; border-radius: 16px 16px 0 0;
+    padding-bottom: env(safe-area-inset-bottom); transform: translateY(100%); }
+  .inspector::before { content: ""; display: block; width: 36px; height: 5px; margin: 6px auto 0; border-radius: 3px; background: var(--label-3); opacity: 0.5; }
   .content { padding: 16px 16px 64px; }
   .btn .lbl { display: none; }
   .tb-actions .btn:not(.icon-btn):not(.primary) { width: 32px; padding: 0; }
@@ -231,13 +241,13 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
 
   <section class="main" id="main">
     <header class="toolbar">
-      <button type="button" class="btn icon-btn" id="sbToggle" title="Show or Hide Sidebar" aria-label="Show or Hide Sidebar"><svg class="ic"><use href="#i-sidebar"/></svg></button>
+      <button type="button" class="btn icon-btn" id="sbToggle" title="Show or Hide Sidebar" aria-label="Show or Hide Sidebar" aria-controls="sidebar"><svg class="ic"><use href="#i-sidebar"/></svg></button>
       <div class="tb-title"><h1 id="tbTitle">Calendar</h1><p class="tb-sub"><span class="dot" id="srcDot"></span><span id="srcNote"></span></p></div>
       <div class="tb-actions">
         <button type="button" class="btn" id="reset" title="Discard unpublished changes and reload the live calendar"><svg class="ic"><use href="#i-revert"/></svg><span class="lbl" id="resetLabel">Revert</span></button>
         <button type="button" class="btn icon-btn" id="dl" title="Download Backup (.ics)" aria-label="Download Backup"><svg class="ic"><use href="#i-download"/></svg></button>
         <button type="button" class="btn primary" id="pub"><svg class="ic"><use href="#i-publish"/></svg><span id="pubLabel">Publish</span></button>
-        <button type="button" class="btn icon-btn" id="inToggle" title="Show or Hide Preview" aria-label="Show or Hide Preview"><svg class="ic"><use href="#i-inspector"/></svg></button>
+        <button type="button" class="btn icon-btn" id="inToggle" title="Show or Hide Preview" aria-label="Show or Hide Preview" aria-controls="inspector" aria-expanded="true"><svg class="ic"><use href="#i-inspector"/></svg></button>
       </div>
     </header>
 
@@ -343,7 +353,7 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
 
   <aside class="inspector" id="inspector" aria-label="Preview">
     <div class="in-body">
-      <p class="section-label">Preview</p>
+      <div class="in-head"><p class="section-label">Preview</p><button type="button" class="btn plain-btn" id="inClose">Done</button></div>
       <div class="event" aria-live="polite">
         <div class="ev-date"><span id="pMon"></span><b class="num" id="pDay"></b><span id="pWk"></span></div>
         <div class="ev-body"><h2 id="pTitle"></h2><p class="num" id="pWhen"></p><p id="pWhere"></p><div class="tags" id="pTags"></div></div>
@@ -775,10 +785,21 @@ $('suPdf').onclick=()=>busy($('suPdf'),async()=>{
 
 // window chrome: collapsible sidebar and inspector (overlays on smaller screens)
 const phone=matchMedia('(max-width: 760px)'),narrow=matchMedia('(max-width: 1180px)');
-function closeOverlays(){$('app').classList.remove('sb-open','in-open')}
-$('sbToggle').onclick=()=>{const w=$('app');if(phone.matches)w.classList.toggle('sb-open');else w.classList.toggle('sb-collapsed')};
-$('inToggle').onclick=()=>{const w=$('app');if(narrow.matches)w.classList.toggle('in-open');else w.classList.toggle('in-collapsed')};
-$('scrim').onclick=closeOverlays;
+// is each panel showing? (floating on small screens, a column on large ones)
+const has=c=>$('app').classList.contains(c);
+function syncPanels(){
+  $('inToggle').setAttribute('aria-expanded',narrow.matches?has('in-open'):!has('in-collapsed'));
+  $('sbToggle').setAttribute('aria-expanded',phone.matches?has('sb-open'):!has('sb-collapsed'))}
+function closeOverlays(){
+  const back=has('in-open')&&$('inspector').contains(document.activeElement)?'inToggle':has('sb-open')&&$('sidebar').contains(document.activeElement)?'sbToggle':null;
+  $('app').classList.remove('sb-open','in-open');syncPanels();if(back)$(back).focus()}
+$('sbToggle').onclick=()=>{const w=$('app');if(phone.matches)w.classList.toggle('sb-open');else w.classList.toggle('sb-collapsed');syncPanels()};
+$('inToggle').onclick=()=>{const w=$('app');
+  if(narrow.matches){w.classList.toggle('in-open');if(has('in-open'))$('inClose').focus({preventScroll:true})}else w.classList.toggle('in-collapsed');syncPanels()};
+$('inClose').onclick=closeOverlays;
+// a floating panel left open shouldn't linger when the window changes size class
+narrow.addEventListener('change',closeOverlays);phone.addEventListener('change',closeOverlays);
+$('scrim').onclick=closeOverlays;syncPanels();
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeOverlays()});
 addEventListener('resize',()=>requestAnimationFrame(syncSegs));
 $('app').addEventListener('transitionend',ev=>{if(ev.target===$('app'))syncSegs()});
