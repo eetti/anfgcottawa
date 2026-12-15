@@ -26,6 +26,10 @@ ANFGC Ottawa leadership calendar. People pick their role(s) on the sign-up page 
 
 To remove an admin, delete them under Authentication → Users and run `delete from public.admins where email = '…';`.
 
+## Viewing sign-ups
+
+On the admin page, choose **Sign-Ups** in the sidebar. You can search by name or ministry, filter by role, or filter by meeting (this shows everyone whose roles include that meeting). Click a column heading to sort. **Excel** and **PDF** download the rows currently shown, so filter first to export one meeting's list. Sign-ups are also in the Supabase dashboard under **Table Editor → signups**.
+
 ## Notes
 
 - A role's id (shown under it on the admin page, e.g. `pastors`) is part of people's calendar links. Renaming a role is fine; its id never changes.
