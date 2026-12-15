@@ -90,6 +90,41 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
 .role-note { margin: 6px 16px 0; font-size: 12px; color: var(--label-2); }
 .add-role { margin-top: 24px; }
 
+/* sign-ups */
+.su-content { max-width: 1040px; }
+.window.su-mode { --inw: 0px; }
+.window.su-mode .inspector, .window.su-mode #inToggle { display: none; }
+.su-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.su-bar .search { flex: 1 1 220px; position: relative; }
+.su-bar .search .ic { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--label-3); pointer-events: none; }
+.su-bar .search .field { padding-left: 32px; }
+.su-bar select.field { flex: 0 1 220px; min-width: 0; }
+.su-meta { display: flex; align-items: center; gap: 8px; margin: 0 0 12px 4px; font-size: 13px; color: var(--label-2); }
+.su-meta .grow { flex: 1; }
+.su-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.su-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--label-2);
+  padding: 10px 16px; background: var(--surface-2); border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+.su-table th button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.su-table th button:focus-visible { box-shadow: 0 0 0 3px var(--focus); border-radius: 4px; }
+.su-table th[aria-sort] button::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+.su-table th[aria-sort=ascending] button::after { transform: rotate(-135deg) translateY(-2px); }
+.su-table td { padding: 10px 16px; vertical-align: top; }
+.su-table tr + tr td { border-top: 1px solid var(--separator); }
+.su-table tbody tr { transition: background var(--fast) var(--spring); }
+.su-table tbody tr:hover { background: var(--selection); }
+.su-table .name { font-weight: 500; white-space: nowrap; }
+.su-table td:nth-child(2) { min-width: 120px; }
+.su-table .when { color: var(--label-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.su-table .tags { margin: 0; }
+.su-empty { padding: 32px 16px; text-align: center; color: var(--label-3); }
+.su-wrap { overflow-x: auto; }
+@media (max-width: 760px) {
+  .su-table th:nth-child(3), .su-table td:nth-child(3) { display: none; }
+  .su-bar select.field { flex: 1 1 100%; }
+  .su-table th, .su-table td { padding: 10px 12px; }
+  .su-table .when { white-space: normal; }
+}
+
 /* inspector */
 .inspector { overflow-y: auto; overflow-x: hidden; border-left: 1px solid var(--hairline); background: var(--surface-2); }
 .inspector > * { min-width: 296px; }
@@ -156,6 +191,10 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 12.5h9L17.5 7"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4.5l8.5 15h-17z"/><path d="M12 10v4M12 17h.01"/></symbol>
   <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M4 9h16M4 14.5h16M10 9v11.5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3.5H7.5A2.5 2.5 0 0 0 5 6v12a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18V8.5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/></symbol>
   <symbol id="i-signout" viewBox="0 0 24 24"><path d="M14 4.5H7.5A2.5 2.5 0 0 0 5 7v10a2.5 2.5 0 0 0 2.5 2.5H14"/><path d="M10.5 12H20M16.5 8.5L20 12l-3.5 3.5"/></symbol>
 </svg>
 
@@ -180,6 +219,7 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
     <div class="sb-top"><div class="brand-banner"><img src="/logo.png" alt="ANFGC – All Nations Full Gospel Church, Ottawa, Canada" width="868" height="323"><span class="tag">Calendar Admin</span></div></div>
     <nav class="sb-nav">
       <button type="button" class="sb-item" id="rolesNav"><svg class="ic"><use href="#i-people"/></svg><span class="nm">Roles</span><span class="sb-count num" id="roleCount"></span></button>
+      <button type="button" class="sb-item" id="signupsNav"><svg class="ic"><use href="#i-list"/></svg><span class="nm">Sign-Ups</span><span class="sb-count num" id="signupCount"></span></button>
       <p class="sb-label">Meetings</p>
       <div id="chips" role="list"></div>
     </nav>
@@ -271,6 +311,34 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
         </form>
       </div>
     </div>
+
+    <!-- sign-ups -->
+    <div class="content hide" id="signupsView">
+      <div class="content-inner su-content">
+        <div class="su-bar">
+          <label class="search"><span class="sr">Search sign-ups</span><svg class="ic sm"><use href="#i-search"/></svg><input type="search" id="suSearch" class="field" placeholder="Search name or ministry"></label>
+          <select id="suMeeting" class="field" aria-label="Filter by meeting"></select>
+          <select id="suRole" class="field" aria-label="Filter by role"></select>
+        </div>
+        <div class="su-meta"><span class="grow num" id="suCount" aria-live="polite"></span>
+          <button type="button" class="btn plain-btn" id="suRefresh"><svg class="ic sm"><use href="#i-revert"/></svg>Refresh</button>
+          <button type="button" class="btn" id="suXlsx" title="Download as an Excel workbook"><svg class="ic"><use href="#i-sheet"/></svg>Excel</button>
+          <button type="button" class="btn" id="suPdf" title="Download as a PDF"><svg class="ic"><use href="#i-doc"/></svg>PDF</button></div>
+        <div class="group su-wrap">
+          <table class="su-table">
+            <thead><tr>
+              <th scope="col" data-k="name"><button type="button">Name</button></th>
+              <th scope="col" data-k="ministry"><button type="button">Ministry</button></th>
+              <th scope="col" data-k="roles">Roles</th>
+              <th scope="col" data-k="created_at" aria-sort="descending"><button type="button">Signed Up</button></th>
+            </tr></thead>
+            <tbody id="suBody"></tbody>
+          </table>
+          <div class="su-empty hide" id="suEmpty"></div>
+        </div>
+        <p class="group-note">A meeting filter shows everyone whose roles include that meeting. Exports include only the rows shown.</p>
+      </div>
+    </div>
   </section>
 
   <aside class="inspector" id="inspector" aria-label="Preview">
@@ -295,7 +363,7 @@ body { height: 100vh; height: 100dvh; overflow: hidden; }
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from '/config.js';
-import {HOME,buildCalendar,toUTC,fUTC} from '/lib/ics.js';
+import {HOME,buildCalendar,toUTC,fUTC,meetingsFor} from '/lib/ics.js';
 const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
 const F=['title','location','description','url','allDay','sDate','sTime','eDate','eTime','tz','alarm','freq','mMode','interval','ends','count','until','transp','status','orgName','orgEmail'];
@@ -471,11 +539,15 @@ function chips(){const c=$('chips');
     const t=e.title||'Untitled Meeting',s=b.querySelector('.nm');if(s.textContent!==t)s.textContent=t;
     b.querySelector('.warn').classList.toggle('hide',!check(e))});
   $('rolesNav').setAttribute('aria-current',view==='roles');
+  $('signupsNav').setAttribute('aria-current',view==='signups');
   $('roleCount').textContent=S.roles.length||''}
 function showView(v){view=v;
-  $('meetingView').classList.toggle('hide',v!=='meeting');$('rolesView').classList.toggle('hide',v!=='roles');
+  $('meetingView').classList.toggle('hide',v!=='meeting');$('rolesView').classList.toggle('hide',v!=='roles');$('signupsView').classList.toggle('hide',v!=='signups');
+  $('app').classList.toggle('su-mode',v==='signups');if(v==='signups')$('app').classList.remove('in-open');
+  if(v==='signups'){suFilters();if(!SU)loadSignups();else suRender()}
   $('main').scrollTop=0;chips();render();if(v==='meeting')requestAnimationFrame(syncSegs)}
 $('rolesNav').onclick=()=>{showView('roles');closeOverlays()};
+$('signupsNav').onclick=()=>{showView('signups');closeOverlays()};
 
 function when(e){
   const sd=pd(e.sDate);const ds=x=>x.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
@@ -486,7 +558,7 @@ function when(e){
 
 let cache='';
 function render(){const e=S.ev[S.cur];$('err').textContent=check(e);
-  $('tbTitle').textContent=view==='roles'?'Roles':(e.title.trim()||'Untitled Meeting');
+  $('tbTitle').textContent=view==='roles'?'Roles':view==='signups'?'Sign-Ups':(e.title.trim()||'Untitled Meeting');
   const iv=+e.interval||1;$('unit').textContent=e.freq?FQn[e.freq]+(iv>1?'s':''):'';
   if(e.sDate){const sd=pd(e.sDate);$('pMon').textContent=sd.toLocaleDateString(undefined,{month:'short'});$('pDay').textContent=sd.getDate();$('pWk').textContent=sd.toLocaleDateString(undefined,{weekday:'short'})}
   $('pTitle').textContent=e.title.trim()||'Untitled Meeting';
@@ -614,6 +686,92 @@ async function publish(){
     msg(e.code==='42501'?'This account can’t make changes. Ask to be added as an admin.':'Couldn’t publish: '+(e.message||'check your connection')+'. Nothing was lost.',true)}
   finally{$('pubLabel').textContent='Publish';b.disabled=!S.known}}
 $('pub').onclick=publish;
+
+// sign-ups: read from Supabase (admins only), filtered, sorted, exported
+let SU=null,suSort={k:'created_at',dir:-1};
+const ALIAS={'emerging-pastors':'emerging-leaders'};
+const roleLabel=id=>(S.roles.find(r=>r.id===(ALIAS[id]||id))||{label:id}).label;
+async function loadSignups(){
+  $('suCount').textContent='Loading…';$('suBody').textContent='';
+  const rows=[];
+  for(let from=0;;from+=1000){   // Supabase returns at most 1000 rows per request
+    const {data,error}=await db.from('signups').select('*').order('created_at',{ascending:false}).range(from,from+999);
+    if(error){SU=null;$('suCount').textContent='';msg('Couldn’t load sign-ups: '+error.message,true);return}
+    rows.push(...data);if(data.length<1000)break}
+  SU=rows;$('signupCount').textContent=SU.length||'';suRender()}
+function suFilters(){
+  const keep=(id,opts)=>{const el=$(id),v=el.value;el.innerHTML=opts.map(([k,t])=>`<option value="${escH(k)}">${escH(t)}</option>`).join('');el.value=opts.some(o=>o[0]===v)?v:''};
+  keep('suMeeting',[['','All Meetings'],...S.ev.map(e=>[e.uid,e.title||'Untitled Meeting'])]);
+  keep('suRole',[['','All Roles'],...S.roles.map(r=>[r.id,r.label])])}
+function suRows(){
+  if(!SU)return [];
+  const q=$('suSearch').value.trim().toLowerCase(),mt=$('suMeeting').value,rl=$('suRole').value;
+  const m=mt&&S.ev.find(e=>e.uid===mt),roles=S.roles.map(r=>({id:r.id,leader:r.leader}));
+  const out=SU.filter(x=>{const rs=(x.roles||[]).map(r=>ALIAS[r]||r);
+    if(q&&!(x.name+' '+x.ministry).toLowerCase().includes(q))return false;
+    if(rl&&!rs.includes(rl))return false;
+    if(m&&!meetingsFor([{audience:m.aud}],roles,rs).length)return false;
+    return true});
+  const k=suSort.k;
+  return out.sort((a,b)=>String(a[k]).localeCompare(String(b[k]),undefined,{sensitivity:'base'})*suSort.dir)}
+const suDate=v=>new Date(v).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+function suRender(){
+  const rows=suRows(),body=$('suBody');body.textContent='';
+  for(const x of rows){const tr=document.createElement('tr');
+    tr.innerHTML='<td class="name"></td><td></td><td><div class="tags"></div></td><td class="when"></td>';
+    const td=tr.children;td[0].textContent=x.name;td[1].textContent=x.ministry;td[3].textContent=suDate(x.created_at);
+    (x.roles||[]).forEach(r=>{const s=document.createElement('span');s.className='aud';s.textContent=roleLabel(r);td[2].firstChild.appendChild(s)});
+    body.appendChild(tr)}
+  const filtered=rows.length!==SU.length;
+  $('suCount').textContent=SU.length?(filtered?`${rows.length} of ${SU.length} sign-ups`:`${SU.length} sign-up${SU.length===1?'':'s'}`):'';
+  $('suEmpty').textContent=!SU.length?'No sign-ups yet.':'No sign-ups match.';$('suEmpty').classList.toggle('hide',rows.length>0);
+  $('suXlsx').disabled=$('suPdf').disabled=!rows.length;
+  document.querySelectorAll('.su-table th[data-k]').forEach(th=>{if(th.dataset.k===suSort.k)th.setAttribute('aria-sort',suSort.dir>0?'ascending':'descending');else th.removeAttribute('aria-sort')})}
+['suSearch','suMeeting','suRole'].forEach(id=>$(id).addEventListener('input',suRender));
+$('suRefresh').onclick=loadSignups;
+document.querySelectorAll('.su-table th button').forEach(b=>b.onclick=()=>{const k=b.parentElement.dataset.k;
+  suSort=suSort.k===k?{k,dir:-suSort.dir}:{k,dir:k==='created_at'?-1:1};suRender()});
+
+// what the export is of, for titles and file names
+function suScope(){const parts=[];
+  const m=S.ev.find(e=>e.uid===$('suMeeting').value),r=$('suRole').value,q=$('suSearch').value.trim();
+  if(m)parts.push(m.title||'Untitled Meeting');if(r)parts.push(roleLabel(r));if(q)parts.push(`“${q}”`);return parts}
+const suFile=ext=>{const d=new Date(),stamp=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const sc=suScope().map(slug).join('-');return `anfgc-signups${sc?'-'+sc:''}-${stamp}.${ext}`};
+const suTable=()=>suRows().map(x=>({Name:x.name,Ministry:x.ministry,Roles:(x.roles||[]).map(roleLabel).join(', '),'Signed Up':new Date(x.created_at)}));
+function saveBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function busy(btn,fn){btn.disabled=true;try{await fn()}catch(e){console.error(e);msg('Couldn’t export: '+(e.message||'check your connection'),true)}finally{btn.disabled=false}}
+
+// Excel: a real .xlsx with dates as dates, column widths and filters on the header row
+$('suXlsx').onclick=()=>busy($('suXlsx'),async()=>{
+  const XLSX=await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
+  const rows=suTable(),ws=XLSX.utils.json_to_sheet(rows,{header:['Name','Ministry','Roles','Signed Up'],cellDates:true,dateNF:'yyyy-mm-dd hh:mm'});
+  const w=k=>Math.min(60,Math.max(k.length,...rows.map(r=>String(r[k]).length))+2);
+  ws['!cols']=[{wch:w('Name')},{wch:w('Ministry')},{wch:w('Roles')},{wch:18}];
+  ws['!autofilter']={ref:ws['!ref']};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sign-Ups');
+  wb.Props={Title:'ANFGC Ottawa Sign-Ups',Author:'ANFGC Ottawa'};
+  XLSX.writeFile(wb,suFile('xlsx'),{compression:true});msg(`Exported ${rows.length} sign-up${rows.length===1?'':'s'} to Excel.`)});
+
+// PDF: the church's navy for the header, a table that repeats its header on every page
+$('suPdf').onclick=()=>busy($('suPdf'),async()=>{
+  const [{jsPDF},{default:autoTable}]=await Promise.all([import('https://esm.sh/jspdf@2.5.2'),import('https://esm.sh/jspdf-autotable@3.8.4')]);
+  const rows=suTable(),doc=new jsPDF({orientation:'landscape',unit:'pt',format:'letter'}),W=doc.internal.pageSize.getWidth();
+  const navy=[20,39,63],gold=[201,180,95],scope=suScope();
+  doc.setFillColor(...navy);doc.rect(0,0,W,64,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('ANFGC Ottawa · Leadership Calendar Sign-Ups',40,38);
+  doc.setTextColor(...gold);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('ALL NATIONS FULL GOSPEL CHURCH',40,52);
+  doc.setTextColor(60,60,67);doc.setFontSize(10);
+  doc.text(`${rows.length} sign-up${rows.length===1?'':'s'}${scope.length?' · '+scope.join(' · '):''} · Exported ${new Date().toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}`,40,86);
+  autoTable(doc,{startY:98,margin:{left:40,right:40},
+    head:[['Name','Ministry','Roles','Signed Up']],
+    body:rows.map(r=>[r.Name,r.Ministry,r.Roles,suDate(r['Signed Up'])]),
+    styles:{font:'helvetica',fontSize:9.5,cellPadding:6,textColor:[29,29,31],lineColor:[229,229,234],lineWidth:0.5},
+    headStyles:{fillColor:navy,textColor:255,fontStyle:'bold'},
+    alternateRowStyles:{fillColor:[245,245,247]},
+    columnStyles:{0:{cellWidth:150},1:{cellWidth:150},3:{cellWidth:130}},
+    didDrawPage:d=>{doc.setFontSize(8);doc.setTextColor(142,142,147);doc.text(`Page ${d.pageNumber}`,W-40,doc.internal.pageSize.getHeight()-20,{align:'right'})}});
+  saveBlob(doc.output('blob'),suFile('pdf'));msg(`Exported ${rows.length} sign-up${rows.length===1?'':'s'} to PDF.`)});
 
 // window chrome: collapsible sidebar and inspector (overlays on smaller screens)
 const phone=matchMedia('(max-width: 760px)'),narrow=matchMedia('(max-width: 1180px)');
